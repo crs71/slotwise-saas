@@ -1,0 +1,117 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { requireBusiness, requireUser } from '@/lib/dal';
+import { createClient } from '@/lib/supabase/server';
+
+// Every action validates its input with Zod, then writes as the signed-in user.
+// Row level security in the database is the last word on what may be changed.
+
+export type FormState = { error?: string; ok?: string };
+
+const slug = z.string().trim().toLowerCase()
+  .regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, 'Use 3–40 lowercase letters, digits or dashes (not at the start or end).');
+const businessFields = z.object({
+  name: z.string().trim().min(2, 'The name needs at least 2 characters.').max(80),
+  slug,
+  timezone: z.enum(['Europe/Bucharest', 'Europe/London', 'Europe/Berlin', 'Europe/Madrid', 'America/New_York']),
+});
+
+function dbError(message: string) {
+  if (message.includes('businesses_slug_key')) return 'That link is taken. Try another one.';
+  if (message.includes('row-level security') || message.includes('permission denied')) return 'You are not allowed to change that.';
+  return 'Could not save. Please try again.';
+}
+
+export async function createBusiness(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = businessFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { data: business, error } = await supabase.from('businesses')
+    .insert({ owner_id: user.id, ...parsed.data }).select('id').single();
+  if (error) return { error: dbError(error.message) };
+
+  // A sensible first week: Monday to Friday, 9:00–17:00. Editable in Settings.
+  await supabase.from('working_hours').insert([1, 2, 3, 4, 5].map((weekday) => ({ business_id: business.id, weekday, opens_at: '09:00', closes_at: '17:00' })));
+  redirect('/app/services?welcome=1');
+}
+
+export async function updateBusiness(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const parsed = businessFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (business.is_demo && parsed.data.slug !== business.slug) return { error: 'The demo shop keeps its link, so the public demo keeps working.' };
+  const { error } = await supabase.from('businesses').update(parsed.data).eq('id', business.id);
+  if (error) return { error: dbError(error.message) };
+  revalidatePath('/app', 'layout');
+  return { ok: 'Saved.' };
+}
+
+const time = z.string().regex(/^\d{2}:\d{2}$/);
+export async function saveHours(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const rows: { business_id: string; weekday: number; opens_at: string; closes_at: string }[] = [];
+  for (let weekday = 1; weekday <= 7; weekday++) {
+    if (form.get(`open-${weekday}`) !== 'on') continue;
+    const opens = time.safeParse(form.get(`opens-${weekday}`));
+    const closes = time.safeParse(form.get(`closes-${weekday}`));
+    if (!opens.success || !closes.success) return { error: 'Use HH:MM times.' };
+    if (closes.data <= opens.data) return { error: 'Closing time must be after opening time.' };
+    rows.push({ business_id: business.id, weekday, opens_at: opens.data, closes_at: closes.data });
+  }
+  const { error: delError } = await supabase.from('working_hours').delete().eq('business_id', business.id);
+  if (delError) return { error: dbError(delError.message) };
+  if (rows.length) {
+    const { error } = await supabase.from('working_hours').insert(rows);
+    if (error) return { error: dbError(error.message) };
+  }
+  revalidatePath('/app/settings');
+  return { ok: 'Opening hours saved.' };
+}
+
+const serviceFields = z.object({
+  name: z.string().trim().min(2, 'The name needs at least 2 characters.').max(80),
+  duration_min: z.coerce.number().int().min(5, 'At least 5 minutes.').max(480, 'At most 8 hours.'),
+  price: z.coerce.number().min(0, 'The price cannot be negative.').max(10000),
+});
+
+export async function saveService(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const parsed = serviceFields.safeParse({ name: form.get('name'), duration_min: form.get('duration_min'), price: form.get('price') });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const row = { name: parsed.data.name, duration_min: parsed.data.duration_min, price_cents: Math.round(parsed.data.price * 100) };
+  const id = form.get('id');
+  const { error } = typeof id === 'string' && id
+    ? await supabase.from('services').update(row).eq('id', id).eq('business_id', business.id)
+    : await supabase.from('services').insert({ ...row, business_id: business.id });
+  if (error) return { error: dbError(error.message) };
+  revalidatePath('/app/services');
+  return { ok: id ? 'Service updated.' : 'Service added.' };
+}
+
+export async function toggleService(form: FormData) {
+  const { business, supabase } = await requireBusiness();
+  const id = z.uuid().parse(form.get('id'));
+  const active = form.get('active') === 'true';
+  await supabase.from('services').update({ active: !active }).eq('id', id).eq('business_id', business.id);
+  revalidatePath('/app/services');
+}
+
+export async function setBookingStatus(form: FormData) {
+  const { business, supabase } = await requireBusiness();
+  const id = z.uuid().parse(form.get('id'));
+  const status = z.enum(['confirmed', 'cancelled']).parse(form.get('status'));
+  await supabase.from('bookings').update({ status }).eq('id', id).eq('business_id', business.id);
+  revalidatePath('/app', 'layout');
+}
+
+export async function resetDemo() {
+  const supabase = await createClient();
+  await supabase.rpc('reset_demo_data');
+  revalidatePath('/app', 'layout');
+  redirect('/app?reset=1');
+}

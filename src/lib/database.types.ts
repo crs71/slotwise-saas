@@ -1,0 +1,68 @@
+// Generated from the Supabase schema (supabase gen types), trimmed to what the app uses.
+// Regenerate after a migration changes a table or a function.
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type Table<Row, Insert, Update> = { Row: Row; Insert: Insert; Update: Update; Relationships: [] };
+
+type BookingRow = {
+  business_id: string;
+  created_at: string;
+  customer_email: string;
+  customer_name: string;
+  ends_at: string;
+  id: string;
+  service_id: string;
+  starts_at: string;
+  status: string;
+};
+type BusinessRow = {
+  created_at: string;
+  id: string;
+  is_demo: boolean;
+  name: string;
+  owner_id: string;
+  plan: string;
+  slug: string;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  timezone: string;
+};
+type ProfileRow = { created_at: string; id: string; role: string };
+type ServiceRow = {
+  active: boolean;
+  business_id: string;
+  created_at: string;
+  duration_min: number;
+  id: string;
+  name: string;
+  price_cents: number;
+};
+type HoursRow = { business_id: string; closes_at: string; opens_at: string; weekday: number };
+
+export type Database = {
+  __InternalSupabase: { PostgrestVersion: '17.1' };
+  public: {
+    Tables: {
+      bookings: Table<BookingRow, Partial<BookingRow> & Pick<BookingRow, 'business_id' | 'customer_email' | 'customer_name' | 'ends_at' | 'service_id' | 'starts_at'>, Partial<BookingRow>>;
+      businesses: Table<BusinessRow, Partial<BusinessRow> & Pick<BusinessRow, 'name' | 'owner_id' | 'slug'>, Partial<BusinessRow>>;
+      profiles: Table<ProfileRow, Partial<ProfileRow> & Pick<ProfileRow, 'id'>, Partial<ProfileRow>>;
+      services: Table<ServiceRow, Partial<ServiceRow> & Pick<ServiceRow, 'business_id' | 'duration_min' | 'name' | 'price_cents'>, Partial<ServiceRow>>;
+      working_hours: Table<HoursRow, HoursRow, Partial<HoursRow>>;
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      available_slots: { Args: { p_day: string; p_service: string; p_slug: string }; Returns: string[] };
+      book_slot: { Args: { p_email: string; p_name: string; p_service: string; p_slug: string; p_start: string }; Returns: string };
+      public_business: { Args: { p_slug: string }; Returns: Json };
+      reset_demo_data: { Args: Record<PropertyKey, never>; Returns: string };
+    };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+export type Business = BusinessRow;
+export type Service = ServiceRow;
+export type Booking = BookingRow;
+export type WorkingHours = HoursRow;
