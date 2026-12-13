@@ -40,6 +40,27 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByText('E2E Service')).toHaveCount(0);
   });
 
+  test('owner opens and closes a day, and the hours survive a reload', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/settings');
+    const sunday = page.getByRole('checkbox', { name: 'Sunday' });
+    await expect(sunday).not.toBeChecked();
+    await sunday.check();
+    await page.fill('input[name="opens-7"]', '10:00');
+    await page.fill('input[name="closes-7"]', '14:00');
+    await page.getByRole('button', { name: 'Save opening hours' }).click();
+    await expect(page.getByText('Opening hours saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: 'Sunday' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Monday' })).toBeChecked(); // other days untouched
+
+    await page.getByRole('checkbox', { name: 'Sunday' }).uncheck();
+    await page.getByRole('button', { name: 'Save opening hours' }).click();
+    await expect(page.getByText('Opening hours saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: 'Sunday' })).not.toBeChecked();
+  });
+
   test('the plan card shows the Free limit and the upgrade path', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/settings');

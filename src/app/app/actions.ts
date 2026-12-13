@@ -64,12 +64,17 @@ export async function saveHours(_: FormState, form: FormData): Promise<FormState
     if (closes.data <= opens.data) return { error: 'Closing time must be after opening time.' };
     rows.push({ business_id: business.id, weekday, opens_at: opens.data, closes_at: closes.data });
   }
-  const { error: delError } = await supabase.from('working_hours').delete().eq('business_id', business.id);
-  if (delError) return { error: dbError(delError.message) };
+  // Save the open days first, then remove the closed ones: if a step fails,
+  // the shop keeps its old hours instead of ending up with none.
   if (rows.length) {
-    const { error } = await supabase.from('working_hours').insert(rows);
+    const { error } = await supabase.from('working_hours').upsert(rows, { onConflict: 'business_id,weekday' });
     if (error) return { error: dbError(error.message) };
   }
+  const open = rows.map((r) => r.weekday);
+  let closed = supabase.from('working_hours').delete().eq('business_id', business.id);
+  if (open.length) closed = closed.not('weekday', 'in', `(${open.join(',')})`);
+  const { error: delError } = await closed;
+  if (delError) return { error: dbError(delError.message) };
   revalidatePath('/app/settings');
   return { ok: 'Opening hours saved.' };
 }

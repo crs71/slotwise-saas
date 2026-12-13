@@ -31,7 +31,8 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
   if (!parsed.success) return { error: parsed.error.issues[0].message, email };
 
   const h = await headers();
-  const origin = h.get('origin') ?? `https://${h.get('host')}`;
+  // SITE_URL, when set, wins over request headers (which a client could forge).
+  const origin = process.env.SITE_URL?.replace(/\/$/, '') ?? h.get('origin') ?? `https://${h.get('host')}`;
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: `${origin}/auth/confirm` } });
   if (error) return { error: error.message, email };
