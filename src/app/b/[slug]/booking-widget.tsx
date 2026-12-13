@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/browser';
 import { bookingError } from '@/lib/booking-errors';
+import { icsFile } from '@/lib/ics';
 import { dateTime, dayLabel, money, time, todayIn } from '@/lib/format';
 
 export type PublicBusiness = {
@@ -36,7 +37,7 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string }>({});
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<{ name: string; email: string; start: string } | null>(null);
+  const [done, setDone] = useState<{ name: string; email: string; start: string; id: string } | null>(null);
   const [refresh, setRefresh] = useState(0);
 
   const service = business.services.find((s) => s.id === serviceId) ?? null;
@@ -71,7 +72,7 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
     setFieldErrors({});
     if (!service || !slot) return;
     setSubmitting(true);
-    const { error: e } = await supabase.rpc('book_slot', {
+    const { data: bookingId, error: e } = await supabase.rpc('book_slot', {
       p_slug: business.slug, p_service: service.id, p_start: slot, p_name: parsed.data.name, p_email: parsed.data.email,
     });
     setSubmitting(false);
@@ -80,7 +81,7 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
       if (e.message.includes('slot_taken') || e.message.includes('slot_in_past')) { setSlot(null); setRefresh((n) => n + 1); }
       return;
     }
-    setDone({ ...parsed.data, start: slot });
+    setDone({ ...parsed.data, start: slot, id: String(bookingId ?? slot) });
   }
 
   if (done && service) {
@@ -96,7 +97,22 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
           <p className="mt-3">Hi {done.name},</p>
           <p className="mt-2">we received your request for <strong>{service.name}</strong> ({service.duration_min} min, {money(service.price_cents)}) on <strong>{dateTime(done.start, business.timezone)}</strong>. You will get a second email when the shop confirms it.</p>
         </div>
-        <button type="button" className="btn-ghost mt-5" onClick={() => { setDone(null); setSlot(null); setRefresh((n) => n + 1); }}>Book another time</button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <a
+            className="btn-primary"
+            download={`${business.slug}-booking.ics`}
+            href={`data:text/calendar;charset=utf-8,${encodeURIComponent(icsFile({
+              uid: done.id,
+              start: new Date(done.start),
+              minutes: service.duration_min,
+              title: `${service.name} at ${business.name}`,
+              description: `Requested via Slotwise. ${business.name} will confirm it.`,
+            }))}`}
+          >
+            Add to calendar
+          </a>
+          <button type="button" className="btn-ghost" onClick={() => { setDone(null); setSlot(null); setRefresh((n) => n + 1); }}>Book another time</button>
+        </div>
       </section>
     );
   }

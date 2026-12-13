@@ -19,6 +19,11 @@ test.describe('public pages', () => {
     await fillCustomer(page, 'E2E Booking');
     await page.getByRole('button', { name: 'Request this time' }).click();
     await expect(page.getByText('Request sent')).toBeVisible();
+    // The confirmation offers the booking as a calendar file.
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Add to calendar' }).click();
+    const ics = await (await download).createReadStream().then(async (s) => { let t = ''; for await (const c of s) t += c; return t; });
+    expect(ics).toMatch(/BEGIN:VEVENT[\s\S]*DTSTART:\d{8}T\d{6}Z[\s\S]*SUMMARY:Haircut \+ beard at Demo Barber Studio/);
     expect(errors).toEqual([]);
   });
 
