@@ -154,3 +154,11 @@ export async function removeDayOff(form: FormData) {
   await supabase.from('days_off').delete().eq('id', id).eq('business_id', business.id);
   revalidatePath('/app/settings');
 }
+
+export async function resetCalendarLink(_: FormState): Promise<FormState> {
+  const { supabase } = await requireBusiness();
+  const { error } = await supabase.rpc('reset_calendar_token');
+  if (error) return { error: dbError(error.message) };
+  revalidatePath('/app/settings');
+  return { ok: 'New link made. The old one no longer works: subscribe again with this one.' };
+}

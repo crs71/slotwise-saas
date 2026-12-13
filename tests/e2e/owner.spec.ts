@@ -92,6 +92,29 @@ test.describe('owner area (demo account)', () => {
     await expect(await dayButton()).toBeEnabled();
   });
 
+  test('the private calendar feed lists bookings, and a new link turns the old one off', async ({ page, request }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/settings');
+    const field = page.getByLabel('Private calendar link');
+    const oldUrl = new URL(await field.inputValue());
+    expect(oldUrl.pathname).toMatch(/^\/calendar\/[0-9a-f-]{36}\.ics$/);
+
+    const res = await request.get(oldUrl.pathname);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/calendar');
+    const ics = await res.text();
+    expect(ics).toContain('X-WR-CALNAME:Demo Barber Studio – Slotwise');
+    expect(ics).toMatch(/BEGIN:VEVENT[\s\S]*END:VEVENT/);
+    expect(ics).not.toContain('@example.com');
+
+    await page.getByRole('button', { name: /Make a new link/ }).click();
+    await expect(page.getByText('New link made.')).toBeVisible();
+    await expect(field).not.toHaveValue(oldUrl.href);
+    expect((await request.get(oldUrl.pathname)).status()).toBe(404);
+    expect((await request.get(new URL(await field.inputValue()).pathname)).status()).toBe(200);
+    expect((await request.get('/calendar/not-a-token.ics')).status()).toBe(404);
+  });
+
   test('owner exports the bookings as CSV', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings');

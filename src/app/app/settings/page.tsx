@@ -8,6 +8,8 @@ import { BusinessForm } from '../business-form';
 import { resetDemo, updateBusiness } from '../actions';
 import { HoursForm } from './hours-form';
 import { DaysOff } from './days-off';
+import { CalendarFeed } from './calendar-feed';
+import { headers } from 'next/headers';
 
 export const metadata: Metadata = { title: 'Settings & plan' };
 
@@ -46,6 +48,8 @@ async function Settings({ searchParams }: { searchParams: Search }) {
   const { business, supabase } = await requireBusiness();
   const payments = billingEnabled();
   const today = todayIn(business.timezone);
+  const h = await headers();
+  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
   const [{ data: hours }, { count }, { data: daysOff }] = await Promise.all([
     supabase.from('working_hours').select('weekday, opens_at, closes_at').eq('business_id', business.id),
     supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', business.id)
@@ -72,6 +76,12 @@ async function Settings({ searchParams }: { searchParams: Search }) {
         <h2 id="days-off-title" className="font-semibold">Days off</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">Holidays or closures. The booking page shows these days as closed. Bookings you already have are kept.</p>
         <DaysOff daysOff={daysOff ?? []} today={today} />
+      </section>
+
+      <section className="card lg:col-span-2" aria-labelledby="calendar-title">
+        <h2 id="calendar-title" className="font-semibold">Calendar sync</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-600">See your bookings in Google Calendar, Outlook or Apple Calendar. Subscribe once with this private link.</p>
+        <CalendarFeed url={`${origin}/calendar/${business.calendar_token}.ics`} />
       </section>
 
       {notice && (

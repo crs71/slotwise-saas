@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { icsFile } from '@/lib/ics';
+import { icsCalendar, icsFile } from '@/lib/ics';
 
 describe('icsFile', () => {
   const start = new Date('2026-12-15T09:30:00Z');
@@ -12,7 +12,7 @@ describe('icsFile', () => {
   });
 
   it('escapes text and uses CRLF line endings', () => {
-    expect(ics).toContain('SUMMARY:Haircut\\, beard\; trim\r\n');
+    expect(ics).toContain('SUMMARY:Haircut\\, beard\\; trim\r\n');
     expect(ics).toContain('DESCRIPTION:Line 1\\nLine 2\r\n');
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
@@ -22,5 +22,28 @@ describe('icsFile', () => {
     const long = icsFile({ uid: 'x', start, minutes: 30, title: 'Ș'.repeat(60) });
     for (const line of long.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(long).toContain('\r\n Ș');
+  });
+});
+
+describe('icsCalendar', () => {
+  const now = new Date('2026-12-14T00:00:00Z');
+  const feed = icsCalendar([
+    { uid: 'a', start: new Date('2026-12-15T09:00:00Z'), minutes: 30, title: 'Haircut – Ana', status: 'CONFIRMED' },
+    { uid: 'b', start: new Date('2026-12-15T10:00:00Z'), minutes: 45, title: 'Shave – Paul', status: 'TENTATIVE' },
+  ], { name: 'Demo Barber Studio', now });
+
+  it('holds every event, with its status', () => {
+    expect(feed.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(feed).toContain('UID:a@slotwise\r\n');
+    expect(feed).toContain('STATUS:TENTATIVE\r\n');
+  });
+
+  it('names the calendar and asks apps to refresh it hourly', () => {
+    expect(feed).toContain('X-WR-CALNAME:Demo Barber Studio\r\n');
+    expect(feed).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n');
+  });
+
+  it('is still a valid calendar with no events', () => {
+    expect(icsCalendar([], { name: 'Empty', now })).toMatch(/^BEGIN:VCALENDAR\r\n[\s\S]*END:VCALENDAR\r\n$/);
   });
 });
