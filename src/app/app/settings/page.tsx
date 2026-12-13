@@ -2,11 +2,12 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { billingEnabled } from '@/lib/billing';
 import { FREE_MONTHLY_LIMIT, requireBusiness } from '@/lib/dal';
-import { formatDate } from '@/lib/format';
+import { formatDate, todayIn } from '@/lib/format';
 import { openPortal, startCheckout } from '../billing-actions';
 import { BusinessForm } from '../business-form';
 import { resetDemo, updateBusiness } from '../actions';
 import { HoursForm } from './hours-form';
+import { DaysOff } from './days-off';
 
 export const metadata: Metadata = { title: 'Settings & plan' };
 
@@ -44,10 +45,12 @@ async function Settings({ searchParams }: { searchParams: Search }) {
   const notice = NOTICES[noticeKey];
   const { business, supabase } = await requireBusiness();
   const payments = billingEnabled();
-  const [{ data: hours }, { count }] = await Promise.all([
+  const today = todayIn(business.timezone);
+  const [{ data: hours }, { count }, { data: daysOff }] = await Promise.all([
     supabase.from('working_hours').select('weekday, opens_at, closes_at').eq('business_id', business.id),
     supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', business.id)
       .neq('status', 'cancelled').gte('starts_at', monthStartIso(business.timezone)),
+    supabase.from('days_off').select('id, starts_on, ends_on, note').eq('business_id', business.id).gte('ends_on', today).order('starts_on'),
   ]);
   const used = count ?? 0;
   const pct = Math.min(100, Math.round((used / FREE_MONTHLY_LIMIT) * 100));
@@ -63,6 +66,12 @@ async function Settings({ searchParams }: { searchParams: Search }) {
         <h2 className="mb-4 font-semibold">Opening hours</h2>
         <HoursForm hours={hours ?? []} />
         <p className="mt-3 text-xs text-slate-500">Customers can book in 15-minute steps, at least 30 minutes ahead.</p>
+      </section>
+
+      <section className="card lg:col-span-2" aria-labelledby="days-off-title">
+        <h2 id="days-off-title" className="font-semibold">Days off</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-600">Holidays or closures. The booking page shows these days as closed. Bookings you already have are kept.</p>
+        <DaysOff daysOff={daysOff ?? []} today={today} />
       </section>
 
       {notice && (

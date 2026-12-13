@@ -61,6 +61,37 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('checkbox', { name: 'Sunday' })).not.toBeChecked();
   });
 
+  test('a day off closes that day on the booking page, and removing it opens it again', async ({ page }) => {
+    // The next Tuesday in the shop's time zone, 2 to 8 days from now (always open in the demo).
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date());
+    const base = new Date(`${today}T12:00:00Z`);
+    let offset = 2;
+    while (new Date(base.getTime() + offset * 86_400_000).getUTCDay() !== 2) offset++;
+    const date = new Date(base.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+
+    await signInAsDemo(page);
+    await page.goto('/app/settings');
+    await page.fill('input[name="starts_on"]', date);
+    await page.fill('input[name="note"]', 'E2E closed');
+    await page.getByRole('button', { name: 'Add day off' }).click();
+    await expect(page.getByText('Day off saved. Customers cannot book on it.')).toBeVisible();
+    await expect(page.getByText('E2E closed')).toBeVisible();
+
+    const dayButton = async () => {
+      await page.goto('/b/demo-barber');
+      await page.getByRole('radio', { name: /Haircut \+ beard/ }).click();
+      return page.locator('[role=radiogroup][aria-labelledby=step-day] button').nth(offset);
+    };
+    await expect(await dayButton()).toBeDisabled();
+    // The owner's note never reaches the public page.
+    await expect(page.getByText('E2E closed')).toHaveCount(0);
+
+    await page.goto('/app/settings');
+    await page.getByRole('button', { name: `Remove day off from ${date}` }).click();
+    await expect(page.getByText('E2E closed')).toHaveCount(0);
+    await expect(await dayButton()).toBeEnabled();
+  });
+
   test('owner exports the bookings as CSV', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings');

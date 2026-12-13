@@ -127,3 +127,30 @@ export async function resetDemo() {
   revalidatePath('/app', 'layout');
   redirect('/app?reset=1');
 }
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date.');
+const dayOffFields = z.object({
+  starts_on: isoDate,
+  ends_on: z.union([isoDate, z.literal('')]).optional(),
+  note: z.string().trim().max(80, 'Keep the note under 80 characters.').optional(),
+});
+
+export async function addDayOff(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const parsed = dayOffFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const starts_on = parsed.data.starts_on;
+  const ends_on = parsed.data.ends_on || starts_on;
+  if (ends_on < starts_on) return { error: 'The last day cannot be before the first one.' };
+  const { error } = await supabase.from('days_off').insert({ business_id: business.id, starts_on, ends_on, note: parsed.data.note || null });
+  if (error) return { error: error.message.includes('check') ? 'A closure can last at most a year.' : dbError(error.message) };
+  revalidatePath('/app/settings');
+  return { ok: 'Day off saved. Customers cannot book on it.' };
+}
+
+export async function removeDayOff(form: FormData) {
+  const { business, supabase } = await requireBusiness();
+  const id = z.uuid().parse(form.get('id'));
+  await supabase.from('days_off').delete().eq('id', id).eq('business_id', business.id);
+  revalidatePath('/app/settings');
+}

@@ -15,6 +15,8 @@ export type PublicBusiness = {
   is_demo: boolean;
   hours: { weekday: number; opens_at: string; closes_at: string }[];
   services: { id: string; name: string; duration_min: number; price_cents: number }[];
+  /** Upcoming closures set by the owner (dates in the shop's calendar). */
+  days_off?: { from: string; to: string }[];
 };
 
 const customer = z.object({
@@ -42,6 +44,7 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
 
   const service = business.services.find((s) => s.id === serviceId) ?? null;
   const openDays = new Set(business.hours.map((h) => h.weekday));
+  const isOpen = (d: string) => openDays.has(isoWeekday(d)) && !(business.days_off ?? []).some((o) => d >= o.from && d <= o.to);
   const days = Array.from({ length: 14 }, (_, i) => todayIn(business.timezone, i));
 
   // Free times are fetched per (service, day); the key tells a fresh answer from a stale one.
@@ -143,7 +146,7 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
           <h2 id="step-day" className="font-semibold"><span className="text-brand-600">2.</span> Pick a day</h2>
           <div className="relative mt-3 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-labelledby="step-day">
             {days.map((d) => {
-              const open = openDays.has(isoWeekday(d));
+              const open = isOpen(d);
               return (
                 <button key={d} type="button" role="radio" aria-checked={d === day} disabled={!open}
                   onClick={() => { setDay(d); setSlot(null); setError(null); }}

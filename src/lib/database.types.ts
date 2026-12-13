@@ -43,6 +43,7 @@ type ServiceRow = {
 };
 type HoursRow = { business_id: string; closes_at: string; opens_at: string; weekday: number };
 type StripeEventRow = { id: string; received_at: string; type: string };
+type DayOffRow = { business_id: string; created_at: string; ends_on: string; id: string; note: string | null; starts_on: string };
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: '17.1' };
@@ -50,6 +51,7 @@ export type Database = {
     Tables: {
       bookings: Table<BookingRow, Partial<BookingRow> & Pick<BookingRow, 'business_id' | 'customer_email' | 'customer_name' | 'ends_at' | 'service_id' | 'starts_at'>, Partial<BookingRow>>;
       businesses: Table<BusinessRow, Partial<BusinessRow> & Pick<BusinessRow, 'name' | 'owner_id' | 'slug'>, Partial<BusinessRow>>;
+      days_off: Table<DayOffRow, Pick<DayOffRow, 'business_id' | 'ends_on' | 'starts_on'> & Partial<DayOffRow>, Partial<DayOffRow>>;
       profiles: Table<ProfileRow, Partial<ProfileRow> & Pick<ProfileRow, 'id'>, Partial<ProfileRow>>;
       services: Table<ServiceRow, Partial<ServiceRow> & Pick<ServiceRow, 'business_id' | 'duration_min' | 'name' | 'price_cents'>, Partial<ServiceRow>>;
       stripe_events: Table<StripeEventRow, Pick<StripeEventRow, 'id' | 'type'>, Partial<StripeEventRow>>;
