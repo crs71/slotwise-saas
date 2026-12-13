@@ -1,18 +1,12 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { createClient } from '@supabase/supabase-js';
+import { anonClient } from '@/lib/supabase/anon';
 import { Logo } from '@/components/logo';
-import type { Database } from '@/lib/database.types';
 import { hhmm, WEEKDAYS } from '@/lib/format';
 import { BookingWidget, type PublicBusiness } from './booking-widget';
 
-// The public page needs no session: an anonymous client is enough, and the
-// public_business() function returns only what a customer may see.
-function anonClient() {
-  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
-}
-
+// The public page needs no session: public_business() returns only what a customer may see.
 async function getBusiness(slug: string) {
   const { data } = await anonClient().rpc('public_business', { p_slug: slug });
   return (data as PublicBusiness | null) ?? null;

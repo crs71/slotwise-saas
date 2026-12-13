@@ -37,6 +37,16 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // A customer's private booking link: same reason, same answer.
+  const own = path.match(/^\/booking\/([^/]+)\/?$/);
+  if (own) {
+    const id = own[1];
+    const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const { data: rows } = valid ? await supabase.rpc('customer_booking', { p_id: id }) : { data: [] };
+    if (!rows?.length) return NextResponse.rewrite(new URL('/booking-not-found', request.url), { status: 404 });
+    return response;
+  }
+
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
@@ -56,5 +66,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/app/:path*', '/login', '/signup', '/auth/:path*', '/b/:slug'],
+  matcher: ['/app/:path*', '/login', '/signup', '/auth/:path*', '/b/:slug', '/booking/:id'],
 };

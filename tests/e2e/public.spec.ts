@@ -44,6 +44,31 @@ test.describe('public pages', () => {
     await expect(second.getByText(/Someone just took this time/)).toBeVisible();
   });
 
+  test('a customer cancels their own booking from the private link', async ({ page }) => {
+    const label = await pickFirstFreeSlot(page, /Haircut \+ beard/, 4);
+    await fillCustomer(page, 'E2E Cancel Me');
+    await page.getByRole('button', { name: 'Request this time' }).click();
+    await expect(page.getByText('Request sent')).toBeVisible();
+    await page.getByRole('link', { name: 'See or cancel your booking' }).click();
+    await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}$/);
+    await expect(page.getByText('Waiting for the shop to confirm')).toBeVisible();
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
+    await page.getByRole('button', { name: 'Cancel this booking' }).click();
+    await expect(page.getByText('This booking is cancelled. The time is free again for other customers.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cancel this booking' })).toHaveCount(0);
+
+    // The freed time is offered again on the booking page.
+    const again = await pickFirstFreeSlot(page, /Haircut \+ beard/, 4);
+    expect(again).toBe(label);
+  });
+
+  test('an unknown or malformed booking link answers with a 404', async ({ page }) => {
+    expect((await page.goto('/booking/5107e15e-0000-4000-8000-00000000dead'))?.status()).toBe(404);
+    expect((await page.goto('/booking/not-a-uuid'))?.status()).toBe(404);
+  });
+
   test('an unknown booking page answers with a real 404', async ({ page }) => {
     const response = await page.goto('/b/no-such-shop-e2e');
     expect(response?.status()).toBe(404);

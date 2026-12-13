@@ -96,6 +96,7 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
           <p><strong>Subject:</strong> Your booking at {business.name}</p>
           <p className="mt-3">Hi {done.name},</p>
           <p className="mt-2">we received your request for <strong>{service.name}</strong> ({service.duration_min} min, {money(service.price_cents)}) on <strong>{dateTime(done.start, business.timezone)}</strong>. You will get a second email when the shop confirms it.</p>
+          <p className="mt-2">Need to change plans? <a className="font-medium text-brand-600 underline" href={`/booking/${done.id}`}>See or cancel your booking</a>.</p>
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
           <a

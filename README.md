@@ -19,7 +19,7 @@ Built with **Next.js 16** (App Router, Cache Components, Server Actions), **Type
 - settings: shop details, opening hours per weekday, plan and monthly usage (Free = 20 bookings a month);
 - plan: upgrade to Pro through Stripe Checkout, manage or cancel it in Stripe's Customer Portal.
 
-**Customer (no account)** — `/b/<slug>`: service → day → free time → name and email → confirmation with an email preview and an **Add to calendar** file (.ics, works with Google, Apple and Outlook calendars).
+**Customer (no account)** — `/b/<slug>`: service → day → free time → name and email → confirmation with an email preview , an **Add to calendar** file (.ics, works with Google, Apple and Outlook calendars) and a private link where the customer can see or cancel the booking.
 
 **Admin** — a separate role that sees every business and its plan.
 
@@ -58,7 +58,7 @@ npm run test:e2e    # Playwright, against the demo shop (uses the installed Chro
 ```
 
 - **Unit (Vitest):** plan rules for every subscription status, the live-key refusal, webhook signature checks (missing, wrong secret, body edited after signing, unhandled event), booking error messages, the calendar file (times, escaping, line folding), the CSV export (quoting, formula injection, time zones).
-- **End to end (Playwright, desktop + phone):** a customer books without an account and downloads the calendar file; two customers pick the same time and the second is refused; an unknown booking page answers with a real 404; the owner confirms a request, adds a service, opens and closes a day in the opening hours, exports the bookings as CSV (and a signed-out visitor cannot), resets the demo, signs out; signed-out visitors are sent to sign in; the upgrade button reaches Stripe Checkout (runs only when test keys are set). axe-core checks every public and owner page against WCAG 2.1 AA. A setup step resets the demo data before each run.
+- **End to end (Playwright, desktop + phone):** a customer books without an account and downloads the calendar file; two customers pick the same time and the second is refused; an unknown booking page answers with a real 404; a customer cancels their own booking from the private link and the time is offered again; an unknown or malformed booking link answers 404; the owner confirms a request, adds a service, opens and closes a day in the opening hours, exports the bookings as CSV (and a signed-out visitor cannot), resets the demo, signs out; signed-out visitors are sent to sign in; the upgrade button reaches Stripe Checkout (runs only when test keys are set). axe-core checks every public and owner page against WCAG 2.1 AA. A setup step resets the demo data before each run.
 
 ## Run locally
 
