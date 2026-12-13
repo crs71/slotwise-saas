@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { anonClient } from '@/lib/supabase/anon';
@@ -7,10 +7,11 @@ import { hhmm, WEEKDAYS } from '@/lib/format';
 import { BookingWidget, type PublicBusiness } from './booking-widget';
 
 // The public page needs no session: public_business() returns only what a customer may see.
-async function getBusiness(slug: string) {
+// cache(): the metadata and the page share one database call per request.
+const getBusiness = cache(async (slug: string) => {
   const { data } = await anonClient().rpc('public_business', { p_slug: slug });
   return (data as PublicBusiness | null) ?? null;
-}
+});
 
 export async function generateMetadata({ params }: PageProps<'/b/[slug]'>): Promise<Metadata> {
   const business = await getBusiness((await params).slug);
