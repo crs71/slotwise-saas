@@ -19,7 +19,7 @@ Built with **Next.js 16** (App Router, Cache Components, Server Actions), **Type
 - settings: shop details, opening hours per weekday, plan and monthly usage (Free = 20 bookings a month);
 - plan: upgrade to Pro through Stripe Checkout, manage or cancel it in Stripe's Customer Portal.
 
-**Customer (no account)** — `/b/<slug>`: service → day → free time → name and email → confirmation with an email preview , an **Add to calendar** file (.ics, works with Google, Apple and Outlook calendars) and a private link where the customer can see or cancel the booking.
+**Customer (no account)** — `/b/<slug>`: service → day → free time → name and email → confirmation with an email preview, an **Add to calendar** file (.ics, works with Google, Apple and Outlook calendars) and a private link where the customer can see or cancel the booking.
 
 **Admin** — a separate role that sees every business and its plan.
 
