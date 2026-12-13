@@ -14,7 +14,7 @@ Built with **Next.js 16** (App Router, Cache Components, Server Actions), **Type
 - sign up and sign in with email and password; a demo account is on the sign-in page;
 - onboarding: business name, public link (`/b/<slug>`), time zone, default opening hours;
 - services: add, edit, hide (name, duration, price);
-- bookings: upcoming / past / all, filter by status, confirm or cancel;
+- bookings: upcoming / past / all, filter by status, confirm or cancel, export everything as CSV (opens in Excel or Google Sheets);
 - dashboard: bookings per week (last 8 weeks), most booked services, upcoming bookings, revenue expected this month;
 - settings: shop details, opening hours per weekday, plan and monthly usage (Free = 20 bookings a month);
 - plan: upgrade to Pro through Stripe Checkout, manage or cancel it in Stripe's Customer Portal.
@@ -57,8 +57,8 @@ npm run check       # type check + lint + unit tests
 npm run test:e2e    # Playwright, against the demo shop (uses the installed Chrome)
 ```
 
-- **Unit (Vitest):** plan rules for every subscription status, the live-key refusal, webhook signature checks (missing, wrong secret, body edited after signing, unhandled event), booking error messages, the calendar file (times, escaping, line folding).
-- **End to end (Playwright, desktop + phone):** a customer books without an account and downloads the calendar file; two customers pick the same time and the second is refused; an unknown booking page answers with a real 404; the owner confirms a request, adds a service, opens and closes a day in the opening hours, resets the demo, signs out; signed-out visitors are sent to sign in; the upgrade button reaches Stripe Checkout (runs only when test keys are set). axe-core checks every public and owner page against WCAG 2.1 AA. A setup step resets the demo data before each run.
+- **Unit (Vitest):** plan rules for every subscription status, the live-key refusal, webhook signature checks (missing, wrong secret, body edited after signing, unhandled event), booking error messages, the calendar file (times, escaping, line folding), the CSV export (quoting, formula injection, time zones).
+- **End to end (Playwright, desktop + phone):** a customer books without an account and downloads the calendar file; two customers pick the same time and the second is refused; an unknown booking page answers with a real 404; the owner confirms a request, adds a service, opens and closes a day in the opening hours, exports the bookings as CSV (and a signed-out visitor cannot), resets the demo, signs out; signed-out visitors are sent to sign in; the upgrade button reaches Stripe Checkout (runs only when test keys are set). axe-core checks every public and owner page against WCAG 2.1 AA. A setup step resets the demo data before each run.
 
 ## Run locally
 

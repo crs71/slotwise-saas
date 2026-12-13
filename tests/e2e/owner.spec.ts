@@ -61,6 +61,28 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('checkbox', { name: 'Sunday' })).not.toBeChecked();
   });
 
+  test('owner exports the bookings as CSV', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/bookings');
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Export CSV' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('demo-barber-bookings.csv');
+    let text = '';
+    for await (const chunk of await file.createReadStream()) text += chunk;
+    const lines = text.replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(lines[0]).toBe('Date and time (Europe/Bucharest),Status,Customer,Email,Service,Minutes,Price (EUR)');
+    expect(lines.length).toBeGreaterThan(10);
+    expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},(pending|confirmed|cancelled),/);
+  });
+
+  test('signed-out visitors cannot download the export', async ({ request }) => {
+    const res = await request.get('/app/bookings/export', { maxRedirects: 0 });
+    expect(res.status()).toBeGreaterThanOrEqual(300);
+    expect(res.status()).toBeLessThan(400);
+    expect(res.headers()['content-type'] ?? '').not.toContain('text/csv');
+  });
+
   test('the plan card shows the Free limit and the upgrade path', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/settings');

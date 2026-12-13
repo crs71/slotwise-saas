@@ -22,9 +22,13 @@ const BADGE_LABEL: Record<string, string> = { pending: 'To confirm', confirmed: 
 export default function BookingsPage(props: PageProps<'/app/bookings'>) {
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Bookings</h1>
-        <p className="mt-1 text-slate-600">New requests wait for you as “To confirm”. Cancelling frees the time again.</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Bookings</h1>
+          <p className="mt-1 text-slate-600">New requests wait for you as “To confirm”. Cancelling frees the time again.</p>
+        </div>
+        {/* A plain link: the browser downloads the file, no client JavaScript needed. */}
+        <a href="/app/bookings/export" download className="btn-ghost shrink-0">Export CSV</a>
       </header>
       <Suspense fallback={<div className="card h-64 animate-pulse" />}>
         <Bookings searchParams={props.searchParams} />

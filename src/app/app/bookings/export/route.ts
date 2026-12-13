@@ -1,0 +1,27 @@
+import { requireBusiness } from '@/lib/dal';
+import { csv, localStamp } from '@/lib/csv';
+
+/** All bookings of the signed-in owner's shop as a CSV file. Row level security limits the query to that shop. */
+export async function GET() {
+  const { business, supabase } = await requireBusiness();
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('starts_at, status, customer_name, customer_email, services(name, duration_min, price_cents)')
+    .eq('business_id', business.id)
+    .order('starts_at', { ascending: false })
+    .limit(5000);
+  if (error) return new Response('Could not read the bookings.', { status: 500 });
+
+  const rows = data.map((b) => {
+    const svc = b.services as unknown as { name: string; duration_min: number; price_cents: number } | null;
+    return [localStamp(b.starts_at, business.timezone), b.status, b.customer_name, b.customer_email, svc?.name, svc?.duration_min, svc ? (svc.price_cents / 100).toFixed(2) : ''];
+  });
+  const body = csv([[`Date and time (${business.timezone})`, 'Status', 'Customer', 'Email', 'Service', 'Minutes', 'Price (EUR)'], ...rows]);
+  return new Response(body, {
+    headers: {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="${business.slug}-bookings.csv"`,
+      'cache-control': 'private, no-store',
+    },
+  });
+}
