@@ -44,7 +44,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-600">
         Demo SaaS built with Next.js, TypeScript, Tailwind, Supabase and Stripe (test mode)
       </footer>
     </div>

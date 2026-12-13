@@ -29,7 +29,7 @@ export default function PublicBookingPage({ params }: PageProps<'/b/[slug]'>) {
       <Suspense fallback={<div className="card h-96 animate-pulse" />}>
         <Booking params={params} />
       </Suspense>
-      <p className="mt-10 text-center text-xs text-slate-500">Booking powered by <span className="inline-block align-middle"><Logo /></span></p>
+      <p className="mt-10 text-center text-xs text-slate-600">Booking powered by <span className="inline-block align-middle"><Logo /></span></p>
     </main>
   );
 }
