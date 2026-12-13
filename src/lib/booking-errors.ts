@@ -8,6 +8,7 @@ const MESSAGES: Record<string, string> = {
   plan_limit: 'This shop has reached its booking limit for the month. Please contact them directly.',
   business_not_found: 'This booking page does not exist.',
   service_not_found: 'This service is no longer available.',
+  too_many_pending: 'You already have 3 requests waiting for this shop to confirm. Please wait for an answer before booking more.',
 };
 
 export function bookingError(message: string | undefined) {

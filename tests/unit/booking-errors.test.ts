@@ -10,4 +10,7 @@ describe('bookingError', () => {
     expect(bookingError(undefined)).toMatch(/went wrong/);
     expect(bookingError('duplicate key value')).toMatch(/went wrong/);
   });
+  it('explains the pending-requests limit', () => {
+    expect(bookingError('too_many_pending')).toMatch(/3 requests waiting/);
+  });
 });

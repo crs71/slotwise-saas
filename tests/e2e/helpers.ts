@@ -17,7 +17,7 @@ export async function pickFirstFreeSlot(page: Page, service = /Haircut \+ beard/
   return label;
 }
 
-export async function fillCustomer(page: Page, name: string, email = 'e2e@example.com') {
+export async function fillCustomer(page: Page, name: string, email = `e2e+${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`) {
   await page.fill('#name', name);
   await page.fill('#email', email);
 }
