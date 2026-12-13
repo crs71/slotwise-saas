@@ -19,13 +19,14 @@ export function HoursForm({ hours }: { hours: Row[] }) {
           const weekday = i + 1;
           const h = byDay.get(weekday);
           return (
-            <div key={day} className="grid grid-cols-[7.5rem_1fr_1fr] items-center gap-2 sm:grid-cols-[9rem_8rem_8rem]">
-              <label className="flex items-center gap-2 text-sm font-medium">
+            <div key={day} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[4.75rem_minmax(0,1fr)_minmax(0,1fr)]">
+              <label className="relative col-span-2 flex items-center gap-2 text-sm font-medium sm:col-span-1">
                 <input type="checkbox" name={`open-${weekday}`} defaultChecked={Boolean(h)} className="size-4 accent-brand-600" />
-                {day}
+                <span aria-hidden="true">{day.slice(0, 3)}</span>
+                <span className="sr-only">{day}</span>
               </label>
-              <input type="time" name={`opens-${weekday}`} aria-label={`${day} opens`} defaultValue={h?.opens_at.slice(0, 5) ?? '09:00'} step={900} className="field" />
-              <input type="time" name={`closes-${weekday}`} aria-label={`${day} closes`} defaultValue={h?.closes_at.slice(0, 5) ?? '17:00'} step={900} className="field" />
+              <input type="time" name={`opens-${weekday}`} aria-label={`${day} opens`} defaultValue={h?.opens_at.slice(0, 5) ?? '09:00'} step={900} className="field min-w-0 px-2" />
+              <input type="time" name={`closes-${weekday}`} aria-label={`${day} closes`} defaultValue={h?.closes_at.slice(0, 5) ?? '17:00'} step={900} className="field min-w-0 px-2" />
             </div>
           );
         })}

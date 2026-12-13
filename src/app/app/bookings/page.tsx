@@ -68,8 +68,8 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
             const future = b.starts_at >= now;
             return (
               <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                <div className="w-40 shrink-0 text-sm font-medium tabular-nums">{dateTime(b.starts_at, business.timezone)}</div>
-                <div className="min-w-0 flex-1">
+                <div className="w-full text-sm font-medium tabular-nums sm:w-40 sm:shrink-0">{dateTime(b.starts_at, business.timezone)}</div>
+                <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                   <p className="font-medium">{b.customer_name} <span className="font-normal text-slate-500">· {svc?.name}</span></p>
                   <p className="truncate text-sm text-slate-500">{b.customer_email} · {svc ? `${svc.duration_min} min · ${money(svc.price_cents)}` : ''}</p>
                 </div>

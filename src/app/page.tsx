@@ -45,7 +45,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        Demo SaaS built with Next.js, TypeScript, Tailwind and Supabase · Payments (Stripe, test mode) coming next
+        Demo SaaS built with Next.js, TypeScript, Tailwind, Supabase and Stripe (test mode)
       </footer>
     </div>
   );

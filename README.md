@@ -4,6 +4,8 @@ A booking app for barbers, studios and small clinics: the owner sets up services
 
 > **Concept project by Cristian Costea — Slotwise is not a real business.**
 
+![Slotwise: public booking page on a laptop and a phone](docs/screenshot.jpg)
+
 Built with **Next.js 16** (App Router, Cache Components, Server Actions), **TypeScript**, **Tailwind CSS 4**, **Zod** and **Supabase** (Auth, PostgreSQL, row level security). Subscriptions with **Stripe** (test mode: Checkout, signed webhook, Customer Portal). Tested with **Vitest** and **Playwright**.
 
 ## What it does

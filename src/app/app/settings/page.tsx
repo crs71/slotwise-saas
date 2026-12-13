@@ -114,7 +114,7 @@ async function Settings({ searchParams }: { searchParams: Search }) {
       {business.is_demo && (
         <section className="card border-dashed lg:col-span-2">
           <h2 className="font-semibold">Demo data</h2>
-          <p className="mt-1 text-sm text-slate-600">Puts the demo shop back as it was: five services, about five weeks of bookings, the usual hours.</p>
+          <p className="mt-1 text-sm text-slate-600">Puts the demo shop back as it was: five services, about eight weeks of bookings, the usual hours.</p>
           <form action={resetDemo} className="mt-3"><button className="btn-ghost">Reset demo data</button></form>
         </section>
       )}
