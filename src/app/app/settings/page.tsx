@@ -1,13 +1,16 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { billingEnabled } from '@/lib/billing';
 import { FREE_MONTHLY_LIMIT, requireBusiness } from '@/lib/dal';
+import { formatDate } from '@/lib/format';
+import { openPortal, startCheckout } from '../billing-actions';
 import { BusinessForm } from '../business-form';
 import { resetDemo, updateBusiness } from '../actions';
 import { HoursForm } from './hours-form';
 
 export const metadata: Metadata = { title: 'Settings & plan' };
 
-export default function SettingsPage() {
+export default function SettingsPage({ searchParams }: PageProps<'/app/settings'>) {
   return (
     <div className="space-y-6">
       <header>
@@ -15,7 +18,7 @@ export default function SettingsPage() {
         <p className="mt-1 text-slate-600">Your shop, your week and what your plan includes.</p>
       </header>
       <Suspense fallback={<div className="card h-96 animate-pulse" />}>
-        <Settings />
+        <Settings searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -26,8 +29,21 @@ function monthStartIso(timeZone: string) {
   return `${y}-${m}-01T00:00:00Z`; // close enough for a usage meter; the database enforces the exact limit
 }
 
-async function Settings() {
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+const NOTICES: Record<string, { tone: 'ok' | 'warn'; text: string }> = {
+  success: { tone: 'ok', text: 'Payment received. Your plan switches to Pro as soon as Stripe confirms it (usually a few seconds; refresh if it still says Free).' },
+  cancelled: { tone: 'warn', text: 'Checkout was cancelled. Nothing was charged.' },
+  off: { tone: 'warn', text: 'Payments are not configured on this server yet.' },
+  error: { tone: 'warn', text: 'Stripe did not return a checkout page. Please try again.' },
+};
+
+async function Settings({ searchParams }: { searchParams: Search }) {
+  const sp = await searchParams;
+  const noticeKey = String(sp.checkout ?? sp.billing ?? '');
+  const notice = NOTICES[noticeKey];
   const { business, supabase } = await requireBusiness();
+  const payments = billingEnabled();
   const [{ data: hours }, { count }] = await Promise.all([
     supabase.from('working_hours').select('weekday, opens_at, closes_at').eq('business_id', business.id),
     supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', business.id)
@@ -49,6 +65,12 @@ async function Settings() {
         <p className="mt-3 text-xs text-slate-500">Customers can book in 15-minute steps, at least 30 minutes ahead.</p>
       </section>
 
+      {notice && (
+        <p role="status" className={`rounded-xl border p-3 text-sm lg:col-span-2 ${notice.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+          {notice.text}
+        </p>
+      )}
+
       <section className="card lg:col-span-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -56,11 +78,28 @@ async function Settings() {
             <p className="mt-1 text-sm text-slate-600">
               {business.plan === 'pro' ? 'Unlimited bookings.' : `Free covers ${FREE_MONTHLY_LIMIT} bookings a month. Pro removes the limit.`}
             </p>
+            {business.plan === 'pro' && business.current_period_end && (
+              <p className="mt-1 text-sm text-slate-600">
+                {business.cancel_at_period_end ? 'Ends on ' : 'Renews on '}{formatDate(business.current_period_end, business.timezone)}
+                {business.subscription_status === 'past_due' && ' · payment failed, Stripe is retrying the card'}
+              </p>
+            )}
           </div>
-          <button type="button" className="btn-primary" disabled title="Payments are the next stage of the project">
-            Upgrade to Pro — coming soon
-          </button>
+          {!payments ? (
+            <button type="button" className="btn-primary" disabled title="Stripe keys are not set on this server">
+              Upgrade to Pro (payments off)
+            </button>
+          ) : business.plan === 'pro' && business.stripe_customer_id ? (
+            <form action={openPortal}><button className="btn-ghost">Manage subscription</button></form>
+          ) : (
+            <form action={startCheckout}><button className="btn-primary">Upgrade to Pro, €9/month</button></form>
+          )}
         </div>
+        {payments && business.plan !== 'pro' && (
+          <p className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600">
+            Demo: Stripe runs in test mode, no real money moves. Use card <span className="font-mono">4242 4242 4242 4242</span>, any future date, any CVC.
+          </p>
+        )}
         {business.plan !== 'pro' && (
           <div className="mt-4">
             <div className="flex justify-between text-sm"><span>This month</span><span className="tabular-nums">{used} / {FREE_MONTHLY_LIMIT}</span></div>

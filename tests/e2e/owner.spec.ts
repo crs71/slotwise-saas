@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+import { fillCustomer, pickFirstFreeSlot, signInAsDemo, watchErrors } from './helpers';
+
+test.describe('owner area (demo account)', () => {
+  test('signed-out visitors are sent to the login page', async ({ page }) => {
+    await page.goto('/app/bookings');
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('owner confirms a new booking request', async ({ page }) => {
+    const errors = watchErrors(page);
+    await pickFirstFreeSlot(page, /Haircut \+ beard/, 4);
+    await fillCustomer(page, 'E2E Confirm Me');
+    await page.getByRole('button', { name: 'Request this time' }).click();
+    await expect(page.getByText('Request sent')).toBeVisible();
+
+    await signInAsDemo(page);
+    await page.goto('/app/bookings?view=upcoming&status=pending');
+    const row = page.locator('li', { hasText: 'E2E Confirm Me' }).first();
+    await row.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.locator('li', { hasText: 'E2E Confirm Me' })).toHaveCount(0); // left the To confirm list
+    await page.goto('/app/bookings?view=upcoming&status=confirmed');
+    await expect(page.locator('li', { hasText: 'E2E Confirm Me' }).first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('owner adds a service, and Reset demo data removes it again', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/services');
+    await page.fill('#new-name', 'E2E Service');
+    await page.fill('#new-dur', '25');
+    await page.fill('#new-price', '12');
+    await page.getByRole('button', { name: 'Add service' }).click();
+    await expect(page.getByText('Service added.')).toBeVisible();
+
+    await page.goto('/app/settings');
+    await page.getByRole('button', { name: 'Reset demo data' }).click();
+    await expect(page.getByText('Demo data reset.')).toBeVisible({ timeout: 30_000 });
+    await page.goto('/app/services');
+    await expect(page.getByText('E2E Service')).toHaveCount(0);
+  });
+
+  test('the plan card shows the Free limit and the upgrade path', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/settings');
+    await expect(page.getByRole('heading', { name: /Plan: (Free|Pro)/ })).toBeVisible();
+    const billingOn = Boolean(process.env.STRIPE_SECRET_KEY);
+    if (!billingOn) {
+      await expect(page.getByRole('button', { name: /payments off/ })).toBeDisabled();
+    } else {
+      await expect(page.getByText('4242 4242 4242 4242')).toBeVisible();
+    }
+  });
+
+  test('upgrade to Pro opens Stripe Checkout (needs Stripe test keys)', async ({ page }) => {
+    test.skip(!process.env.STRIPE_SECRET_KEY, 'Stripe test keys are not set');
+    await signInAsDemo(page);
+    await page.goto('/app/settings');
+    await page.getByRole('button', { name: /Upgrade to Pro/ }).click();
+    await page.waitForURL(/checkout\.stripe\.com/, { timeout: 30_000 });
+  });
+
+  test('owner signs out', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.getByRole('button', { name: 'Sign out' }).last().click();
+    await page.waitForURL(/\/login/);
+    await page.goto('/app');
+    await expect(page).toHaveURL(/\/login$/);
+  });
+});

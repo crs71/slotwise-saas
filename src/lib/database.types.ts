@@ -27,6 +27,9 @@ type BusinessRow = {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   timezone: string;
+  subscription_status: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
 };
 type ProfileRow = { created_at: string; id: string; role: string };
 type ServiceRow = {
@@ -39,6 +42,7 @@ type ServiceRow = {
   price_cents: number;
 };
 type HoursRow = { business_id: string; closes_at: string; opens_at: string; weekday: number };
+type StripeEventRow = { id: string; received_at: string; type: string };
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: '17.1' };
@@ -48,11 +52,13 @@ export type Database = {
       businesses: Table<BusinessRow, Partial<BusinessRow> & Pick<BusinessRow, 'name' | 'owner_id' | 'slug'>, Partial<BusinessRow>>;
       profiles: Table<ProfileRow, Partial<ProfileRow> & Pick<ProfileRow, 'id'>, Partial<ProfileRow>>;
       services: Table<ServiceRow, Partial<ServiceRow> & Pick<ServiceRow, 'business_id' | 'duration_min' | 'name' | 'price_cents'>, Partial<ServiceRow>>;
+      stripe_events: Table<StripeEventRow, Pick<StripeEventRow, 'id' | 'type'>, Partial<StripeEventRow>>;
       working_hours: Table<HoursRow, HoursRow, Partial<HoursRow>>;
     };
     Views: { [_ in never]: never };
     Functions: {
       available_slots: { Args: { p_day: string; p_service: string; p_slug: string }; Returns: string[] };
+      business_slug_exists: { Args: { p_slug: string }; Returns: boolean };
       book_slot: { Args: { p_email: string; p_name: string; p_service: string; p_slug: string; p_start: string }; Returns: string };
       public_business: { Args: { p_slug: string }; Returns: Json };
       reset_demo_data: { Args: Record<PropertyKey, never>; Returns: string };

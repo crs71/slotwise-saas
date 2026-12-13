@@ -124,13 +124,13 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
       {service && (
         <section className="card" aria-labelledby="step-day">
           <h2 id="step-day" className="font-semibold"><span className="text-brand-600">2.</span> Pick a day</h2>
-          <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-labelledby="step-day">
+          <div className="relative mt-3 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-labelledby="step-day">
             {days.map((d) => {
               const open = openDays.has(isoWeekday(d));
               return (
                 <button key={d} type="button" role="radio" aria-checked={d === day} disabled={!open}
                   onClick={() => { setDay(d); setSlot(null); setError(null); }}
-                  className={`shrink-0 rounded-xl border px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${d === day ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                  className={`relative shrink-0 rounded-xl border px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${d === day ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
                   {dayLabel(d)}
                   {!open && <span className="sr-only"> (closed)</span>}
                 </button>

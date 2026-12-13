@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { billingEnabled, stripe } from '@/lib/billing';
 import { requireBusiness, requireUser } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 
@@ -110,6 +111,12 @@ export async function setBookingStatus(form: FormData) {
 }
 
 export async function resetDemo() {
+  const { business } = await requireBusiness();
+  // The reset recreates the demo shop, so a test subscription it had would be
+  // orphaned in Stripe. Cancel it first (test mode, no real money).
+  if (business.is_demo && business.stripe_subscription_id && billingEnabled()) {
+    await (await stripe()).subscriptions.cancel(business.stripe_subscription_id).catch(() => undefined);
+  }
   const supabase = await createClient();
   await supabase.rpc('reset_demo_data');
   revalidatePath('/app', 'layout');

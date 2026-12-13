@@ -24,9 +24,21 @@ export async function proxy(request: NextRequest) {
     },
   );
 
+  const path = request.nextUrl.pathname;
+
+  // Unknown public booking page: answer 404 before the page starts streaming
+  // (a streamed page has already sent its 200 by the time it finds out).
+  const booking = path.match(/^\/b\/([^/]+)\/?$/);
+  if (booking) {
+    const { data: exists } = await supabase.rpc('business_slug_exists', { p_slug: decodeURIComponent(booking[1]) });
+    if (exists === false) {
+      return NextResponse.rewrite(new URL('/booking-not-found', request.url), { status: 404 });
+    }
+    return response;
+  }
+
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
-  const path = request.nextUrl.pathname;
 
   if (!signedIn && path.startsWith('/app')) {
     const url = request.nextUrl.clone();
@@ -44,5 +56,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/app/:path*', '/login', '/signup', '/auth/:path*'],
+  matcher: ['/app/:path*', '/login', '/signup', '/auth/:path*', '/b/:slug'],
 };
