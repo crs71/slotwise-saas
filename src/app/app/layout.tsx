@@ -24,7 +24,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
         <form action={signOut} className="mt-6 hidden md:block">
-          <button className="text-sm font-medium text-slate-500 hover:text-ink">Sign out</button>
+          <button className="text-sm font-medium text-slate-600 hover:text-ink">Sign out</button>
         </form>
       </aside>
       <main className="min-w-0 flex-1">{children}</main>
