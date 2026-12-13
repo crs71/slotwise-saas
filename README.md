@@ -58,7 +58,7 @@ npm run test:e2e    # Playwright, against the demo shop (uses the installed Chro
 ```
 
 - **Unit (Vitest):** plan rules for every subscription status, the live-key refusal, webhook signature checks (missing, wrong secret, body edited after signing, unhandled event), booking error messages.
-- **End to end (Playwright, desktop + phone):** a customer books without an account; two customers pick the same time and the second is refused; an unknown booking page answers with a real 404; the owner confirms a request, adds a service, resets the demo, signs out; signed-out visitors are sent to sign in; the upgrade button reaches Stripe Checkout (runs only when test keys are set). A setup step resets the demo data before each run.
+- **End to end (Playwright, desktop + phone):** a customer books without an account; two customers pick the same time and the second is refused; an unknown booking page answers with a real 404; the owner confirms a request, adds a service, opens and closes a day in the opening hours, resets the demo, signs out; signed-out visitors are sent to sign in; the upgrade button reaches Stripe Checkout (runs only when test keys are set). A setup step resets the demo data before each run.
 
 ## Run locally
 
