@@ -40,7 +40,7 @@ async function Week({ searchParams }: { searchParams: Promise<Record<string, str
 
   const { data: bookings } = await supabase
     .from('bookings')
-    .select('id, customer_name, starts_at, status, services(name, duration_min)')
+    .select('id, customer_name, starts_at, status, note, services(name, duration_min)')
     .eq('business_id', business.id)
     .neq('status', 'cancelled')
     .gte('starts_at', zonedTimeToUtc(monday, '00:00', tz).toISOString())
@@ -86,6 +86,7 @@ async function Week({ searchParams }: { searchParams: Promise<Record<string, str
                         <span className="block text-xs text-slate-500">
                           {service?.name}{b.status === 'pending' ? ' · To confirm' : ''}
                         </span>
+                        {b.note && <span className="mt-1 block whitespace-pre-line text-xs italic text-slate-700 [overflow-wrap:anywhere]"><span className="sr-only">Note: </span>{b.note}</span>}
                       </li>
                     );
                   })}

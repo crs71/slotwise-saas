@@ -234,6 +234,11 @@ test.describe('owner area (demo account)', () => {
     await expect(mine.getByText('Note saved.')).toBeVisible();
     await page.reload();
     await expect(page.getByText('Note: Prefers a short fade')).toBeVisible();
+    // The note travels to the week view (and so to the printed week).
+    await page.goto('/app/bookings/week');
+    if (await page.getByText('Prefers a short fade').count() === 0) await page.getByRole('link', { name: 'Next week →' }).click();
+    await expect(page.getByText('Prefers a short fade')).toBeVisible();
+    await page.goto('/app/bookings?view=upcoming&status=any');
     // Emptying the field removes it.
     const again = page.getByRole('listitem').filter({ hasText: 'Note: Prefers a short fade' });
     await again.getByText('Edit note').click();
