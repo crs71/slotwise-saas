@@ -38,14 +38,21 @@ async function Week({ searchParams }: { searchParams: Promise<Record<string, str
   const monday = mondayOf(parseDay(sp.start) ?? today);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
-  const { data: bookings } = await supabase
+  const [{ data: bookings }, { data: hours }, { data: daysOff }] = await Promise.all([supabase
     .from('bookings')
     .select('id, customer_name, starts_at, status, note, services(name, duration_min)')
     .eq('business_id', business.id)
     .neq('status', 'cancelled')
     .gte('starts_at', zonedTimeToUtc(monday, '00:00', tz).toISOString())
     .lt('starts_at', zonedTimeToUtc(addDays(monday, 7), '00:00', tz).toISOString())
-    .order('starts_at');
+    .order('starts_at'),
+    supabase.from('working_hours').select('weekday').eq('business_id', business.id),
+    supabase.from('days_off').select('starts_on, ends_on').eq('business_id', business.id).lte('starts_on', days[6]).gte('ends_on', monday),
+  ]);
+  const openWeekdays = new Set((hours ?? []).map((h) => h.weekday));
+  // days[i] is a Monday + i, so its ISO weekday is i + 1.
+  const closedLabel = (day: string, i: number) =>
+    (daysOff ?? []).some((o) => day >= o.starts_on && day <= o.ends_on) ? 'Day off' : openWeekdays.has(i + 1) ? null : 'Closed';
 
   const byDay = new Map<string, NonNullable<typeof bookings>>();
   for (const b of bookings ?? []) {
@@ -67,14 +74,14 @@ async function Week({ searchParams }: { searchParams: Promise<Record<string, str
       </nav>
 
       <ol className="grid gap-3 lg:grid-cols-7 print:grid-cols-7 print:gap-1">
-        {days.map((day) => {
+        {days.map((day, i) => {
           const list = byDay.get(day) ?? [];
           const isToday = day === today;
           return (
             <li key={day} className={`card p-3 lg:p-2 ${isToday ? 'ring-2 ring-brand-500' : ''}`} aria-label={`${dayLabel(day)}${isToday ? ', today' : ''}: ${list.length} ${list.length === 1 ? 'booking' : 'bookings'}`}>
               <h2 className="text-sm font-semibold lg:px-0.5">{dayLabel(day)}{isToday && <span className="ml-1 font-normal text-brand-700">· today</span>}</h2>
               {list.length === 0 ? (
-                <p className="mt-2 text-sm text-slate-500">Nothing booked</p>
+                <p className="mt-2 text-sm text-slate-500">{closedLabel(day, i) ?? 'Nothing booked'}</p>
               ) : (
                 <ul className="mt-2 space-y-2">
                   {list.map((b) => {

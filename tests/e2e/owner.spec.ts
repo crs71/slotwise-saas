@@ -212,6 +212,8 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
     const days = page.getByRole('list').first().locator('> li');
     await expect(days).toHaveCount(7);
+    // The demo shop does not open on Sundays.
+    await expect(days.last()).toContainText('Closed');
     await expect(page.getByRole('listitem', { name: /, today: \d+ booking/ })).toHaveCount(1);
     // The arrows move a whole week; "This week" comes back to today.
     await page.getByRole('link', { name: 'Next week →' }).click();
