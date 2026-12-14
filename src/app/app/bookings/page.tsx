@@ -34,7 +34,10 @@ export default function BookingsPage(props: PageProps<'/app/bookings'>) {
           <p className="mt-1 text-slate-600">New requests wait for you as “To confirm”. Cancelling frees the time again.</p>
         </div>
         {/* A plain link: the browser downloads the file, no client JavaScript needed. */}
-        <a href="/app/bookings/export" download className="btn-ghost shrink-0">Export CSV</a>
+        <div className="flex shrink-0 gap-2">
+          <Link href="/app/bookings/week" className="btn-ghost">Week view</Link>
+          <a href="/app/bookings/export" download className="btn-ghost">Export CSV</a>
+        </div>
       </header>
       <Suspense fallback={<div className="card h-64 animate-pulse" />}>
         <Bookings searchParams={props.searchParams} />

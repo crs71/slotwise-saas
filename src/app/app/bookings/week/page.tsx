@@ -1,0 +1,96 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { requireBusiness } from '@/lib/dal';
+import { dayLabel, todayIn } from '@/lib/format';
+import { localStamp } from '@/lib/csv';
+import { zonedTimeToUtc } from '@/lib/tz';
+import { addDays, mondayOf, parseDay } from '@/lib/week';
+
+export const metadata: Metadata = { title: 'Week' };
+
+export default function WeekPage(props: PageProps<'/app/bookings/week'>) {
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Week</h1>
+          <p className="mt-1 text-slate-600">Every booking of the week, day by day. Cancelled ones are left out.</p>
+        </div>
+        <Link href="/app/bookings" className="btn-ghost shrink-0">List view</Link>
+      </header>
+      <Suspense fallback={<div className="card h-64 animate-pulse" />}>
+        <Week searchParams={props.searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Week({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const { business, supabase } = await requireBusiness();
+  const tz = business.timezone;
+  const today = todayIn(tz);
+  const monday = mondayOf(parseDay(sp.start) ?? today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+
+  const { data: bookings } = await supabase
+    .from('bookings')
+    .select('id, customer_name, starts_at, status, services(name, duration_min)')
+    .eq('business_id', business.id)
+    .neq('status', 'cancelled')
+    .gte('starts_at', zonedTimeToUtc(monday, '00:00', tz).toISOString())
+    .lt('starts_at', zonedTimeToUtc(addDays(monday, 7), '00:00', tz).toISOString())
+    .order('starts_at');
+
+  const byDay = new Map<string, NonNullable<typeof bookings>>();
+  for (const b of bookings ?? []) {
+    const day = localStamp(b.starts_at, tz).slice(0, 10);
+    byDay.set(day, [...(byDay.get(day) ?? []), b]);
+  }
+  const total = bookings?.length ?? 0;
+  const pending = (bookings ?? []).filter((b) => b.status === 'pending').length;
+
+  return (
+    <>
+      <nav aria-label="Change week" className="flex flex-wrap items-center gap-2">
+        <Link href={`/app/bookings/week?start=${addDays(monday, -7)}`} className="btn-ghost px-3 py-2">← Previous week</Link>
+        {monday !== mondayOf(today) && <Link href="/app/bookings/week" className="btn-ghost px-3 py-2">This week</Link>}
+        <Link href={`/app/bookings/week?start=${addDays(monday, 7)}`} className="btn-ghost px-3 py-2">Next week →</Link>
+        <p className="w-full text-sm text-slate-600 sm:ml-auto sm:w-auto" aria-live="polite">
+          {dayLabel(monday)} – {dayLabel(days[6])}: {total} {total === 1 ? 'booking' : 'bookings'}{pending ? `, ${pending} to confirm` : ''}
+        </p>
+      </nav>
+
+      <ol className="grid gap-3 lg:grid-cols-7">
+        {days.map((day) => {
+          const list = byDay.get(day) ?? [];
+          const isToday = day === today;
+          return (
+            <li key={day} className={`card p-3 lg:p-2 ${isToday ? 'ring-2 ring-brand-500' : ''}`} aria-label={`${dayLabel(day)}${isToday ? ', today' : ''}: ${list.length} ${list.length === 1 ? 'booking' : 'bookings'}`}>
+              <h2 className="text-sm font-semibold lg:px-0.5">{dayLabel(day)}{isToday && <span className="ml-1 font-normal text-brand-700">· today</span>}</h2>
+              {list.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">Nothing booked</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {list.map((b) => {
+                    const service = Array.isArray(b.services) ? b.services[0] : b.services;
+                    return (
+                      <li key={b.id} className={`rounded-lg border-l-4 bg-slate-50 px-2 py-1.5 text-sm lg:px-1.5 lg:text-[13px] ${b.status === 'pending' ? 'border-amber-400' : 'border-emerald-500'}`}>
+                        <span className="font-semibold tabular-nums">{localStamp(b.starts_at, tz).slice(11)}</span>{' '}
+                        <span className="[overflow-wrap:anywhere] lg:block">{b.customer_name}</span>
+                        <span className="block text-xs text-slate-500">
+                          {service?.name}{b.status === 'pending' ? ' · To confirm' : ''}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}

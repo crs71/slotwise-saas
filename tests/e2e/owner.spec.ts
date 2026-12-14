@@ -202,6 +202,23 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Bookings \d+ to confirm$/ })).toBeVisible();
   });
 
+  test('the week view shows the shop\'s week day by day', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/bookings');
+    await page.getByRole('link', { name: 'Week view' }).click();
+    await expect(page.getByRole('heading', { name: 'Week', level: 1 })).toBeVisible();
+    const days = page.getByRole('list').first().locator('> li');
+    await expect(days).toHaveCount(7);
+    await expect(page.getByRole('listitem', { name: /, today: \d+ booking/ })).toHaveCount(1);
+    // The arrows move a whole week; "This week" comes back to today.
+    await page.getByRole('link', { name: 'Next week →' }).click();
+    await expect(page).toHaveURL(/start=\d{4}-\d{2}-\d{2}/);
+    await expect(page.getByRole('listitem', { name: /, today:/ })).toHaveCount(0);
+    await expect(page.getByText(/: \d+ bookings?/)).toBeVisible();
+    await page.getByRole('link', { name: 'This week' }).click();
+    await expect(page.getByRole('listitem', { name: /, today:/ })).toHaveCount(1);
+  });
+
   test('owner searches the bookings by customer name', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings?view=all&status=any');

@@ -36,7 +36,7 @@ test.describe('accessibility', () => {
 
   test('owner pages', async ({ page }) => {
     await signInAsDemo(page);
-    for (const path of ['/app', '/app/bookings', '/app/services', '/app/settings']) {
+    for (const path of ['/app', '/app/bookings', '/app/bookings/week', '/app/services', '/app/settings']) {
       await page.goto(path);
       await expectNoViolations(page);
     }
