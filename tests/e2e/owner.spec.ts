@@ -222,7 +222,7 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('listitem', { name: /, today:/ })).toHaveCount(1);
   });
 
-  test('owner keeps a private note on a booking', async ({ page }) => {
+  test('owner keeps a private note on a booking', async ({ page, request }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings?view=upcoming&status=any');
     const row = page.getByRole('listitem').filter({ hasText: /@example\.com/ }).first();
@@ -238,6 +238,10 @@ test.describe('owner area (demo account)', () => {
     await page.goto('/app/bookings/week');
     if (await page.getByText('Prefers a short fade').count() === 0) await page.getByRole('link', { name: 'Next week →' }).click();
     await expect(page.getByText('Prefers a short fade')).toBeVisible();
+    // ...but never to the calendar feed.
+    await page.goto('/app/settings');
+    const feed = new URL(await page.getByLabel('Private calendar link').inputValue());
+    expect(await (await request.get(feed.pathname)).text()).not.toContain('short fade');
     await page.goto('/app/bookings?view=upcoming&status=any');
     // Emptying the field removes it.
     const again = page.getByRole('listitem').filter({ hasText: 'Note: Prefers a short fade' });
