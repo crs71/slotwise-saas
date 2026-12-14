@@ -202,6 +202,20 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Bookings \d+ to confirm$/ })).toBeVisible();
   });
 
+  test('owner searches the bookings by customer name', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/bookings?view=all&status=any');
+    await page.getByRole('searchbox', { name: 'Search by name or email' }).fill('maria ionescu');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/q=maria/);
+    const rows = page.getByRole('listitem').filter({ hasText: /@example\.com|No email/ });
+    await expect(rows.first()).toContainText('Maria Ionescu');
+    for (const text of await rows.allTextContents()) expect(text).toContain('Maria Ionescu');
+    await page.getByRole('searchbox', { name: 'Search by name or email' }).fill('nobody-like-this');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByText('No bookings match “nobody-like-this” with these filters.')).toBeVisible();
+  });
+
   test('owner exports the bookings as CSV', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings');

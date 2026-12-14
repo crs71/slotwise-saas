@@ -45,6 +45,8 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   const sp = await searchParams;
   const view: View = sp.view === 'past' || sp.view === 'all' ? sp.view : 'upcoming';
   const status: Status = sp.status === 'pending' || sp.status === 'confirmed' || sp.status === 'cancelled' ? sp.status : 'any';
+  // Search by customer name or email. Characters that mean something to the filter syntax are dropped.
+  const q = typeof sp.q === 'string' ? sp.q.replace(/[%*,()\\:"']/g, ' ').trim().slice(0, 80) : '';
   const { business, supabase } = await requireBusiness();
 
   const now = new Date().toISOString();
@@ -54,17 +56,27 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   else query = query.order('starts_at', { ascending: false });
   if (view === 'past') query = query.lt('starts_at', now);
   if (status !== 'any') query = query.eq('status', status);
+  if (q) query = query.or(`customer_name.ilike.*${q}*,customer_email.ilike.*${q}*`);
   const [{ data: bookings }, { data: services }] = await Promise.all([
     query.limit(100),
     supabase.from('services').select('id, name, duration_min').eq('business_id', business.id).eq('active', true).order('name'),
   ]);
 
-  const link = (v: View, s: Status) => `/app/bookings?view=${v}&status=${s}`;
+  const link = (v: View, s: Status) => `/app/bookings?view=${v}&status=${s}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
   const pill = (active: boolean) => `rounded-full px-3 py-1 text-sm font-medium ${active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`;
 
   return (
     <>
       <AddBooking services={services ?? []} today={todayIn(business.timezone)} timezone={business.timezone} />
+      <form role="search" action="/app/bookings" className="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="view" value={view} />
+        <input type="hidden" name="status" value={status} />
+        <label className="text-sm font-medium">Search by name or email
+          <input type="search" name="q" defaultValue={q} maxLength={80} className="field mt-1 block w-64 max-w-full" />
+        </label>
+        <button className="btn-ghost px-3 py-2">Search</button>
+        {q && <Link href={`/app/bookings?view=${view}&status=${status}`} className="py-2 text-sm font-medium text-slate-600 hover:text-ink">Clear</Link>}
+      </form>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter bookings">
         {(Object.keys(VIEWS) as View[]).map((v) => <Link key={v} href={link(v, status)} className={pill(v === view)} aria-current={v === view ? 'true' : undefined}>{VIEWS[v]}</Link>)}
         <span className="mx-1 hidden w-px bg-slate-200 sm:block" />
@@ -72,7 +84,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
       </div>
 
       {!bookings?.length ? (
-        <p className="card text-sm text-slate-500">No bookings match these filters.</p>
+        <p className="card text-sm text-slate-500">{q ? `No bookings match “${q}” with these filters.` : 'No bookings match these filters.'}</p>
       ) : (
         <ul className="card divide-y divide-slate-100 p-0">
           {bookings.map((b) => {
