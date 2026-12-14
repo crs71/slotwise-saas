@@ -106,6 +106,9 @@ test.describe('owner area (demo account)', () => {
     expect(ics).toContain('X-WR-CALNAME:Demo Barber Studio – Slotwise');
     expect(ics).toMatch(/BEGIN:VEVENT[\s\S]*END:VEVENT/);
     expect(ics).not.toContain('@example.com');
+    // Event ids are hashes, not the booking ids behind the customers' cancel links.
+    expect(ics).toMatch(/UID:[0-9a-f]{32}@slotwise/);
+    expect(ics).not.toMatch(/UID:[0-9a-f]{8}-/);
 
     await page.getByRole('button', { name: /Make a new link/ }).click();
     await expect(page.getByText('New link made.')).toBeVisible();
