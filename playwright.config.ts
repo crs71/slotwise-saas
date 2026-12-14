@@ -14,14 +14,18 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel: 'chrome',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'setup', testMatch: /reset-demo\.setup\.ts/ },
-    { name: 'desktop', use: { viewport: { width: 1280, height: 900 } }, dependencies: ['setup'] },
+    { name: 'setup', use: { channel: 'chrome' }, testMatch: /reset-demo\.setup\.ts/ },
+    { name: 'desktop', use: { viewport: { width: 1280, height: 900 }, channel: 'chrome' }, dependencies: ['setup'] },
     { name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome' }, testMatch: /public\.spec/, dependencies: ['setup'] },
+    // Safari's engine, on demand: WEBKIT=1 npx playwright test --project=iphone
+    // (needs `npx playwright install webkit`; CI does not run it).
+    ...(process.env.WEBKIT
+      ? [{ name: 'iphone', use: { ...devices['iPhone 14'] }, testMatch: /public\.spec/, dependencies: ['setup'] }]
+      : []),
   ],
   webServer: {
     command: `npm run dev -- -p ${PORT}`,
