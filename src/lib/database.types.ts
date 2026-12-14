@@ -63,7 +63,8 @@ export type Database = {
       available_slots: { Args: { p_day: string; p_service: string; p_slug: string }; Returns: string[] };
       business_slug_exists: { Args: { p_slug: string }; Returns: boolean };
       book_slot: { Args: { p_email: string; p_name: string; p_service: string; p_slug: string; p_start: string }; Returns: string };
-      customer_booking: { Args: { p_id: string }; Returns: { business_name: string; business_slug: string; timezone: string; service_name: string; duration_min: number; price_cents: number; starts_at: string; status: string }[] };
+      customer_booking: { Args: { p_id: string }; Returns: { business_name: string; business_slug: string; timezone: string; service_name: string; duration_min: number; price_cents: number; starts_at: string; status: string; service_id: string }[] };
+      reschedule_customer_booking: { Args: { p_id: string; p_start: string }; Returns: string };
       cancel_customer_booking: { Args: { p_id: string }; Returns: undefined };
       calendar_feed: { Args: { p_token: string }; Returns: Json };
       reset_calendar_token: { Args: Record<PropertyKey, never>; Returns: string };

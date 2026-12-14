@@ -7,6 +7,7 @@ import { Logo } from '@/components/logo';
 import { anonClient } from '@/lib/supabase/anon';
 import { dateTime, money } from '@/lib/format';
 import { CancelForm } from './cancel-form';
+import { MoveForm } from './move-form';
 
 // A private link: keep it out of search engines.
 export const metadata: Metadata = { title: 'Your booking', robots: { index: false, follow: false } };
@@ -45,7 +46,12 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
       {b.status === 'cancelled' ? (
         <p className="mt-5 font-medium text-slate-700" role="status">This booking is cancelled. The time is free again for other customers.</p>
       ) : (
-        !past && <CancelForm id={id.data} />
+        !past && (
+          <>
+            <MoveForm id={id.data} slug={b.business_slug} serviceId={b.service_id} timezone={b.timezone} />
+            <CancelForm id={id.data} />
+          </>
+        )
       )}
       <Link href={`/b/${b.business_slug}`} className="mt-6 inline-block text-sm font-medium text-brand-600 hover:underline">Book another time at {b.business_name}</Link>
     </section>

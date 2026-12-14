@@ -9,6 +9,8 @@ const MESSAGES: Record<string, string> = {
   business_not_found: 'This booking page does not exist.',
   service_not_found: 'This service is no longer available.',
   day_off: 'The shop is closed that day. Please pick another one.',
+  booking_started: 'This booking has already started, so it can no longer be changed here.',
+  booking_cancelled: 'This booking is cancelled. Please make a new one.',
   too_many_pending: 'You already have 3 requests waiting for this shop to confirm. Please wait for an answer before booking more.',
 };
 

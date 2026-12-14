@@ -64,6 +64,34 @@ test.describe('public pages', () => {
     expect(again).toBe(label);
   });
 
+  test('a customer moves their own booking to another free time', async ({ page }) => {
+    await pickFirstFreeSlot(page, /Kids cut/, 2);
+    await fillCustomer(page, 'E2E Move Me');
+    await page.getByRole('button', { name: 'Request this time' }).click();
+    await expect(page.getByText('Request sent')).toBeVisible();
+    await page.getByRole('link', { name: 'See or cancel your booking' }).click();
+    await expect(page).toHaveURL(/\/booking\/[0-9a-f-]{36}$/);
+
+    // A weekday 8 to 10 days ahead (never a Sunday, never the demo day off at +12).
+    const d = new Date();
+    d.setDate(d.getDate() + 8);
+    while (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    await page.getByText('Change the time').click();
+    await page.getByLabel('New day').fill(iso);
+    const first = page.getByRole('group', { name: /New time/ }).getByRole('button').first();
+    await expect(first).toBeVisible();
+    const hhmm = (await first.textContent())!.trim();
+    await first.click();
+    await page.getByRole('button', { name: 'Move my booking' }).click();
+    await expect(page.getByText('Your booking is moved. The shop will confirm the new time.')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText('Waiting for the shop to confirm')).toBeVisible();
+    await expect(page.getByText(new RegExp(`${d.getDate()}.*${hhmm}`))).toBeVisible();
+  });
+
   test('an unknown or malformed booking link answers with a 404', async ({ page }) => {
     expect((await page.goto('/booking/5107e15e-0000-4000-8000-00000000dead'))?.status()).toBe(404);
     expect((await page.goto('/booking/not-a-uuid'))?.status()).toBe(404);
