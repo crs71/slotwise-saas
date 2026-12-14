@@ -6,7 +6,7 @@ export async function GET() {
   const { business, supabase } = await requireBusiness();
   const { data, error } = await supabase
     .from('bookings')
-    .select('starts_at, status, moved_at, note, customer_name, customer_email, services(name, duration_min, price_cents)')
+    .select('starts_at, status, moved_at, note, added_by_owner, customer_name, customer_email, services(name, duration_min, price_cents)')
     .eq('business_id', business.id)
     .order('starts_at', { ascending: false })
     .limit(5000);
@@ -14,9 +14,9 @@ export async function GET() {
 
   const rows = data.map((b) => {
     const svc = b.services as unknown as { name: string; duration_min: number; price_cents: number } | null;
-    return [localStamp(b.starts_at, business.timezone), b.status, b.customer_name, b.customer_email, svc?.name, svc?.duration_min, svc ? (svc.price_cents / 100).toFixed(2) : '', b.moved_at ? localStamp(b.moved_at, business.timezone) : '', b.note];
+    return [localStamp(b.starts_at, business.timezone), b.status, b.customer_name, b.customer_email, svc?.name, svc?.duration_min, svc ? (svc.price_cents / 100).toFixed(2) : '', b.moved_at ? localStamp(b.moved_at, business.timezone) : '', b.added_by_owner ? 'yes' : '', b.note];
   });
-  const body = csv([[`Date and time (${business.timezone})`, 'Status', 'Customer', 'Email', 'Service', 'Minutes', 'Price (EUR)', `Moved by customer on (${business.timezone})`, 'Note'], ...rows]);
+  const body = csv([[`Date and time (${business.timezone})`, 'Status', 'Customer', 'Email', 'Service', 'Minutes', 'Price (EUR)', `Moved by customer on (${business.timezone})`, 'Added by you', 'Note'], ...rows]);
   return new Response(body, {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
