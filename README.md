@@ -33,9 +33,11 @@ The rules live in Postgres, not only in the screens (`supabase/migrations/`):
 - **Customers book only through `book_slot()`.** The function checks the service, the opening hours and the break, the 15-minute grid, a 30-minute lead time, the owner's days off, the Free plan limit and an anti-spam rule (at most 3 unconfirmed future requests per email per shop), then inserts. Anonymous visitors cannot read or write any table directly.
 - **Owners cannot change their own plan.** Column privileges allow updates to name, link and time zone only; the plan and the Stripe ids change only in the Stripe webhook.
 - **The shared demo login cannot be hijacked.** A trigger on `auth.users` refuses any change to the demo account's password, email or phone, even through a direct call to Supabase Auth from the browser.
+- **The customer's private link is a random id.** `customer_booking()`, `cancel_customer_booking()` and `reschedule_customer_booking()` act on that one booking only. A move runs every `book_slot()` check inside one transaction, so a refused time changes nothing.
+- **Phone bookings are the owner's, and only the owner's.** `owner_add_booking()` and `owner_move_booking()` work only for the signed-in owner's shop and cannot be called by anonymous visitors. They may go outside opening hours, but never on top of another booking or in the past.
 - **The public page sees only public data.** `public_business()` returns the name, hours and active services — no ids of Stripe, no emails.
 
-These rules were tested in SQL as the anonymous role, as an owner and as a second owner (overlap refused, closed hours refused, past times refused, the 21st booking of the month refused on Free, a 4th unconfirmed request from the same email refused, other owners' bookings invisible).
+These rules were tested in SQL as the anonymous role, as an owner and as a second owner (overlap refused, closed hours refused, past times refused, the 21st booking of the month refused on Free, a 4th unconfirmed request from the same email refused, other owners' bookings invisible, another owner or an anonymous visitor unable to add or move a booking).
 
 ## Payments (Stripe, test mode)
 
