@@ -22,6 +22,8 @@ const BADGE: Record<string, string> = {
   cancelled: 'bg-slate-100 text-slate-500 ring-slate-200',
 };
 const BADGE_LABEL: Record<string, string> = { pending: 'To confirm', confirmed: 'Confirmed', cancelled: 'Cancelled' };
+/** The list stops here; the search and the filters reach the rest. */
+const LIMIT = 100;
 
 export default function BookingsPage(props: PageProps<'/app/bookings'>) {
   return (
@@ -58,7 +60,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   if (status !== 'any') query = query.eq('status', status);
   if (q) query = query.or(`customer_name.ilike.*${q}*,customer_email.ilike.*${q}*`);
   const [{ data: bookings }, { data: services }] = await Promise.all([
-    query.limit(100),
+    query.limit(LIMIT),
     supabase.from('services').select('id, name, duration_min').eq('business_id', business.id).eq('active', true).order('name'),
   ]);
 
@@ -126,6 +128,9 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
             );
           })}
         </ul>
+      )}
+      {bookings && bookings.length === LIMIT && (
+        <p className="text-sm text-slate-600">Showing the first {LIMIT} bookings. Use the search or the filters to find the others.</p>
       )}
     </>
   );
