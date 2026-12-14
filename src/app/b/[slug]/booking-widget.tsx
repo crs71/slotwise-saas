@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { z } from 'zod';
-import { createClient } from '@/lib/supabase/browser';
-import { bookingError } from '@/lib/booking-errors';
+import { useEffect, useState } from 'react';
+import { freeTimes } from '@/app/booking/[id]/actions';
+import { bookSlot } from './actions';
 import { icsFile } from '@/lib/ics';
 import { dateTime, dayLabel, money, time, todayIn } from '@/lib/format';
 
@@ -19,11 +18,6 @@ export type PublicBusiness = {
   days_off?: { from: string; to: string }[];
 };
 
-const customer = z.object({
-  name: z.string().trim().min(2, 'Please write your name (at least 2 characters).').max(80),
-  email: z.email('Please write a valid email address.').max(254),
-});
-
 /** ISO weekday (1 = Monday) of a YYYY-MM-DD date. */
 function isoWeekday(day: string) {
   const [y, m, d] = day.split('-').map(Number);
@@ -31,7 +25,6 @@ function isoWeekday(day: string) {
 }
 
 export function BookingWidget({ business }: { business: PublicBusiness }) {
-  const supabase = useMemo(() => createClient(), []);
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [slotResult, setSlotResult] = useState<{ key: string; slots: string[] | null } | null>(null);
@@ -55,36 +48,39 @@ export function BookingWidget({ business }: { business: PublicBusiness }) {
   useEffect(() => {
     if (!slotKey || !serviceId || !day) return;
     let cancelled = false;
-    supabase.rpc('available_slots', { p_slug: business.slug, p_service: serviceId, p_day: day }).then(({ data, error: e }) => {
+    freeTimes(business.slug, serviceId, day).then((times) => {
       if (cancelled) return;
-      if (e) setError('Could not load the free times. Please try again.');
-      setSlotResult({ key: slotKey, slots: e ? [] : ((data as unknown as string[]) ?? []) });
+      if (times === null) setError('Could not load the free times. Please try again.');
+      setSlotResult({ key: slotKey, slots: times ?? [] });
+    }, () => {
+      if (cancelled) return;
+      setError('Could not load the free times. Please try again.');
+      setSlotResult({ key: slotKey, slots: [] });
     });
     return () => { cancelled = true; };
-  }, [supabase, business.slug, serviceId, day, slotKey]);
+  }, [business.slug, serviceId, day, slotKey]);
 
   async function submit(form: FormData) {
     setError(null);
-    const parsed = customer.safeParse({ name: form.get('name'), email: form.get('email') });
-    if (!parsed.success) {
-      const errs: { name?: string; email?: string } = {};
-      for (const issue of parsed.error.issues) errs[issue.path[0] as 'name' | 'email'] ??= issue.message;
-      setFieldErrors(errs);
-      return;
-    }
-    setFieldErrors({});
     if (!service || !slot) return;
+    const name = String(form.get('name') ?? '').trim();
+    const email = String(form.get('email') ?? '').trim();
     setSubmitting(true);
-    const { data: bookingId, error: e } = await supabase.rpc('book_slot', {
-      p_slug: business.slug, p_service: service.id, p_start: slot, p_name: parsed.data.name, p_email: parsed.data.email,
-    });
+    let result: Awaited<ReturnType<typeof bookSlot>>;
+    try {
+      result = await bookSlot({ slug: business.slug, serviceId: service.id, start: slot, name, email });
+    } catch {
+      result = { error: 'Something went wrong. Please try again.', pickAgain: false };
+    }
     setSubmitting(false);
-    if (e) {
-      setError(bookingError(e.message));
-      if (e.message.includes('slot_taken') || e.message.includes('slot_in_past')) { setSlot(null); setRefresh((n) => n + 1); }
+    if ('fieldErrors' in result) { setFieldErrors(result.fieldErrors); return; }
+    setFieldErrors({});
+    if ('error' in result) {
+      setError(result.error);
+      if (result.pickAgain) { setSlot(null); setRefresh((n) => n + 1); }
       return;
     }
-    setDone({ ...parsed.data, start: slot, id: String(bookingId ?? slot) });
+    setDone({ name, email, start: slot, id: result.id });
   }
 
   if (done && service) {
