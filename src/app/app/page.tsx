@@ -41,7 +41,7 @@ async function Dashboard() {
   const to = new Date(thisWeek.getTime() + 14 * 86_400_000);
 
   const { data } = await supabase.from('bookings')
-    .select('id, starts_at, status, customer_name, services(name, price_cents)')
+    .select('id, starts_at, status, customer_name, note, services(name, price_cents)')
     .eq('business_id', business.id).gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString())
     .order('starts_at').limit(1000);
   const bookings = (data ?? []).map((b) => ({ ...b, service: b.services as unknown as { name: string; price_cents: number } | null }));
@@ -98,7 +98,9 @@ async function Dashboard() {
               return (
                 <li key={b.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm ${done ? 'text-slate-500' : ''}`}>
                   <span className="w-14 font-semibold tabular-nums">{time(b.starts_at, business.timezone)}</span>
-                  <span className="min-w-0 flex-1">{b.customer_name} <span className="text-slate-500">· {b.service?.name}</span></span>
+                  <span className="min-w-0 flex-1">{b.customer_name} <span className="text-slate-500">· {b.service?.name}</span>
+                    {b.note && <span className="block whitespace-pre-line text-xs italic text-slate-600 [overflow-wrap:anywhere]"><span className="sr-only">Note: </span>{b.note}</span>}
+                  </span>
                   {b.status === 'pending' && <span className="font-semibold text-amber-700">To confirm</span>}
                   {done && <span className="text-xs">started</span>}
                 </li>
