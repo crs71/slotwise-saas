@@ -12,6 +12,7 @@ type BookingRow = {
   customer_name: string;
   ends_at: string;
   id: string;
+  moved_at: string | null;
   service_id: string;
   starts_at: string;
   status: string;

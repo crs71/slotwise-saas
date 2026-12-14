@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillCustomer, pickFirstFreeSlot, watchErrors } from './helpers';
+import { fillCustomer, pickFirstFreeSlot, signInAsDemo, watchErrors } from './helpers';
 
 test.describe('public pages', () => {
   test('landing page explains the product and links to the demo', async ({ page }) => {
@@ -65,8 +65,9 @@ test.describe('public pages', () => {
   });
 
   test('a customer moves their own booking to another free time', async ({ page }) => {
+    const name = `E2E Move Me ${Date.now() % 100000}`;
     await pickFirstFreeSlot(page, /Kids cut/, 2);
-    await fillCustomer(page, 'E2E Move Me');
+    await fillCustomer(page, name);
     await page.getByRole('button', { name: 'Request this time' }).click();
     await expect(page.getByText('Request sent')).toBeVisible();
     await page.getByRole('link', { name: 'See or cancel your booking' }).click();
@@ -90,6 +91,12 @@ test.describe('public pages', () => {
     await page.reload();
     await expect(page.getByText('Waiting for the shop to confirm')).toBeVisible();
     await expect(page.getByText(new RegExp(`${d.getDate()}.*${hhmm}`))).toBeVisible();
+
+    // The owner sees that the customer moved it.
+    await signInAsDemo(page);
+    await page.goto('/app/bookings?view=upcoming&status=pending');
+    const row = page.getByRole('listitem').filter({ hasText: name });
+    await expect(row.getByText('Moved by customer')).toBeVisible();
   });
 
   test('an unknown or malformed booking link answers with a 404', async ({ page }) => {

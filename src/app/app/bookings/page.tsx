@@ -44,7 +44,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   const { business, supabase } = await requireBusiness();
 
   const now = new Date().toISOString();
-  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, services(name, price_cents, duration_min)')
+  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, moved_at, services(name, price_cents, duration_min)')
     .eq('business_id', business.id);
   if (view === 'upcoming') query = query.gte('starts_at', now).order('starts_at');
   else query = query.order('starts_at', { ascending: false });
@@ -78,6 +78,9 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
                   <p className="truncate text-sm text-slate-500">{b.customer_email} · {svc ? `${svc.duration_min} min · ${money(svc.price_cents)}` : ''}</p>
                 </div>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${BADGE[b.status]}`}>{BADGE_LABEL[b.status]}</span>
+                {b.moved_at && b.status !== 'cancelled' && (
+                  <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-200" title={`Moved ${dateTime(b.moved_at, business.timezone)}`}>Moved by customer</span>
+                )}
                 {future && b.status !== 'cancelled' && (
                   <div className="flex gap-2">
                     {b.status === 'pending' && (
