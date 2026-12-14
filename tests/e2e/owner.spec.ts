@@ -209,6 +209,7 @@ test.describe('owner area (demo account)', () => {
     await page.goto('/app/bookings');
     await page.getByRole('link', { name: 'Week view' }).click();
     await expect(page.getByRole('heading', { name: 'Week', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
     const days = page.getByRole('list').first().locator('> li');
     await expect(days).toHaveCount(7);
     await expect(page.getByRole('listitem', { name: /, today: \d+ booking/ })).toHaveCount(1);

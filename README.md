@@ -15,7 +15,7 @@ Built with **Next.js 16** (App Router, Cache Components, Server Actions), **Type
 - onboarding: business name, public link (`/b/<slug>`), time zone, default opening hours;
 - services: add, edit, hide (name, duration, price);
 - bookings:
-  - a list (upcoming / past / all), filtered by status and searchable by customer name or email, and a week view, day by day;
+  - a list (upcoming / past / all), filtered by status and searchable by customer name or email, and a week view, day by day, that prints on one page;
   - confirm or cancel requests, and see which ones the customer moved;
   - keep a private note on any booking (the customer never sees it, and it stays out of the calendar feed);
   - add a booking taken by phone or at the counter (confirmed at once, email optional), or move one when the customer phones;

@@ -8,7 +8,7 @@ import { NavLinks } from './nav-links';
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-5 md:flex-row md:px-6">
-      <aside className="md:w-56 md:shrink-0">
+      <aside className="md:w-56 md:shrink-0 print:hidden">
         <div className="flex items-center justify-between md:block">
           <Logo href="/app" />
           <form action={signOut} className="md:hidden">

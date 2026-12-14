@@ -6,6 +6,7 @@ import { dayLabel, todayIn } from '@/lib/format';
 import { localStamp } from '@/lib/csv';
 import { zonedTimeToUtc } from '@/lib/tz';
 import { addDays, mondayOf, parseDay } from '@/lib/week';
+import { PrintButton } from './print-button';
 
 export const metadata: Metadata = { title: 'Week' };
 
@@ -17,7 +18,10 @@ export default function WeekPage(props: PageProps<'/app/bookings/week'>) {
           <h1 className="text-2xl font-semibold">Week</h1>
           <p className="mt-1 text-slate-600">Every booking of the week, day by day. Cancelled ones are left out.</p>
         </div>
-        <Link href="/app/bookings" className="btn-ghost shrink-0">List view</Link>
+        <div className="flex shrink-0 gap-2 print:hidden">
+          <PrintButton />
+          <Link href="/app/bookings" className="btn-ghost">List view</Link>
+        </div>
       </header>
       <Suspense fallback={<div className="card h-64 animate-pulse" />}>
         <Week searchParams={props.searchParams} />
@@ -53,16 +57,16 @@ async function Week({ searchParams }: { searchParams: Promise<Record<string, str
 
   return (
     <>
-      <nav aria-label="Change week" className="flex flex-wrap items-center gap-2">
-        <Link href={`/app/bookings/week?start=${addDays(monday, -7)}`} className="btn-ghost px-3 py-2">← Previous week</Link>
-        {monday !== mondayOf(today) && <Link href="/app/bookings/week" className="btn-ghost px-3 py-2">This week</Link>}
-        <Link href={`/app/bookings/week?start=${addDays(monday, 7)}`} className="btn-ghost px-3 py-2">Next week →</Link>
+      <nav aria-label="Change week" className="flex flex-wrap items-center gap-2 print:block">
+        <Link href={`/app/bookings/week?start=${addDays(monday, -7)}`} className="btn-ghost px-3 py-2 print:hidden">← Previous week</Link>
+        {monday !== mondayOf(today) && <Link href="/app/bookings/week" className="btn-ghost px-3 py-2 print:hidden">This week</Link>}
+        <Link href={`/app/bookings/week?start=${addDays(monday, 7)}`} className="btn-ghost px-3 py-2 print:hidden">Next week →</Link>
         <p className="w-full text-sm text-slate-600 sm:ml-auto sm:w-auto" aria-live="polite">
-          {dayLabel(monday)} – {dayLabel(days[6])}: {total} {total === 1 ? 'booking' : 'bookings'}{pending ? `, ${pending} to confirm` : ''}
+          <span className="hidden font-semibold text-ink print:inline">{business.name} · </span>{dayLabel(monday)} – {dayLabel(days[6])}: {total} {total === 1 ? 'booking' : 'bookings'}{pending ? `, ${pending} to confirm` : ''}
         </p>
       </nav>
 
-      <ol className="grid gap-3 lg:grid-cols-7">
+      <ol className="grid gap-3 lg:grid-cols-7 print:grid-cols-7 print:gap-1">
         {days.map((day) => {
           const list = byDay.get(day) ?? [];
           const isToday = day === today;
