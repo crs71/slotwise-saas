@@ -161,7 +161,7 @@ test.describe('owner area (demo account)', () => {
     let text = '';
     for await (const chunk of await file.createReadStream()) text += chunk;
     const lines = text.replace(/^\uFEFF/, '').trim().split('\r\n');
-    expect(lines[0]).toBe('Date and time (Europe/Bucharest),Status,Customer,Email,Service,Minutes,Price (EUR)');
+    expect(lines[0]).toBe('Date and time (Europe/Bucharest),Status,Customer,Email,Service,Minutes,Price (EUR),Moved by customer on (Europe/Bucharest)');
     expect(lines.length).toBeGreaterThan(10);
     expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},(pending|confirmed|cancelled),/);
   });
