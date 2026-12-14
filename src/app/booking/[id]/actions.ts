@@ -32,3 +32,12 @@ export async function moveBooking(_: MoveState, form: FormData): Promise<MoveSta
   revalidatePath(`/booking/${id.data}`);
   return { ok: true };
 }
+
+// Free times for the "Change the time" form, read on the server so the page
+// does not ship the Supabase client to the browser.
+export async function freeTimes(slug: string, serviceId: string, day: string): Promise<string[] | null> {
+  const ok = z.object({ slug: z.string().min(1).max(80), serviceId: z.uuid(), day: z.iso.date() }).safeParse({ slug, serviceId, day });
+  if (!ok.success) return null;
+  const { data, error } = await anonClient().rpc('available_slots', { p_slug: slug, p_service: serviceId, p_day: day });
+  return error ? null : ((data as unknown as string[]) ?? []);
+}

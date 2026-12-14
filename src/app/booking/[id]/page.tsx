@@ -53,7 +53,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
           </>
         )
       )}
-      <Link href={`/b/${b.business_slug}`} className="mt-6 inline-block text-sm font-medium text-brand-600 hover:underline">Book another time at {b.business_name}</Link>
+      <Link href={`/b/${b.business_slug}`} prefetch={false} className="mt-6 inline-block text-sm font-medium text-brand-600 hover:underline">Book another time at {b.business_name}</Link>
     </section>
   );
 }

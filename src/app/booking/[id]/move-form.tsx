@@ -1,14 +1,12 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useState } from 'react';
-import { createClient } from '@/lib/supabase/browser';
+import { useActionState, useEffect, useState } from 'react';
 import { time, todayIn } from '@/lib/format';
-import { moveBooking, type MoveState } from './actions';
+import { freeTimes, moveBooking, type MoveState } from './actions';
 
 type Props = { id: string; slug: string; serviceId: string; timezone: string };
 
 export function MoveForm({ id, slug, serviceId, timezone }: Props) {
-  const supabase = useMemo(() => createClient(), []);
   const [state, action, pending] = useActionState<MoveState, FormData>(moveBooking, {});
   const [day, setDay] = useState('');
   const [result, setResult] = useState<{ day: string; slots: string[] | null } | null>(null);
@@ -18,11 +16,12 @@ export function MoveForm({ id, slug, serviceId, timezone }: Props) {
   useEffect(() => {
     if (!day) return;
     let live = true;
-    supabase.rpc('available_slots', { p_slug: slug, p_service: serviceId, p_day: day }).then(({ data, error }) => {
-      if (live) setResult({ day, slots: error ? null : ((data as unknown as string[]) ?? []) });
-    });
+    freeTimes(slug, serviceId, day).then(
+      (slots) => { if (live) setResult({ day, slots }); },
+      () => { if (live) setResult({ day, slots: null }); },
+    );
     return () => { live = false; };
-  }, [supabase, slug, serviceId, day]);
+  }, [slug, serviceId, day]);
 
   if (state.ok) return <p className="mt-5 font-medium text-emerald-700" role="status">Your booking is moved. The shop will confirm the new time.</p>;
   const slots = result && result.day === day ? result.slots : undefined;
