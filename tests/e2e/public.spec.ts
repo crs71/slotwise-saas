@@ -15,7 +15,8 @@ test.describe('public pages', () => {
     const errors = watchErrors(page);
     await pickFirstFreeSlot(page);
     await page.getByRole('button', { name: 'Request this time' }).click();
-    await expect(page.getByText('Please write your name')).toBeVisible(); // validation first
+    await expect(page.getByText('Please write your name')).toBeVisible(); // checked on the server, before booking
+    await expect(page.getByText('Please write a valid email address.')).toBeVisible();
     await fillCustomer(page, 'E2E Booking');
     await page.getByRole('button', { name: 'Request this time' }).click();
     await expect(page.getByText('Request sent')).toBeVisible();
