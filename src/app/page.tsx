@@ -5,7 +5,7 @@ const FEATURES = [
   { title: 'One link to share', text: 'Customers open /b/your-shop, pick a service, a day and a free time. No account, no app to install.' },
   { title: 'Double bookings are impossible', text: 'The database itself refuses two bookings that overlap — not just the screen. Two people clicking at once cannot both win.' },
   { title: 'Your week at a glance', text: 'Bookings per week, the services people ask for most and the revenue you can expect this month.' },
-  { title: 'Customers manage their own visit', text: 'After booking they can add it to their calendar, and cancel from a private link if plans change. The time opens up again.' },
+  { title: 'Customers manage their own visit', text: 'After booking they can add it to their calendar, and move or cancel it from a private link if plans change. You see what was moved.' },
   { title: 'Your data, in a spreadsheet', text: 'Export every booking as a CSV file that opens in Excel or Google Sheets, with times in your own time zone.' },
   { title: 'Protected from spam', text: 'One email address can hold at most three unconfirmed requests, so nobody can fill your calendar with fake bookings.' },
 ];
