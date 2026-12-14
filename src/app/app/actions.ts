@@ -219,7 +219,8 @@ const noteFields = z.object({ id: z.uuid(), note: z.string().trim().max(500, 'Ke
 // A private note on a booking: only the owner sees it (not the customer, not the calendar feed).
 export async function saveBookingNote(_: FormState, form: FormData): Promise<FormState> {
   const { business, supabase } = await requireBusiness();
-  const parsed = noteFields.safeParse(Object.fromEntries(form));
+  // Browsers send line breaks as CRLF; count them as one character, like the textarea does.
+  const parsed = noteFields.safeParse({ id: form.get('id'), note: String(form.get('note') ?? '').replace(/\r\n/g, '\n') });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { error } = await supabase.from('bookings')
     .update({ note: parsed.data.note || null })
