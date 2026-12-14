@@ -13,6 +13,17 @@ const getBusiness = cache(async (slug: string) => {
   return (data as PublicBusiness | null) ?? null;
 });
 
+/** "Break 13:00–14:00." when every break is the same, else the break per day. */
+function breakText(hours: PublicBusiness['hours']) {
+  const withBreak = hours.filter((h) => h.break_start && h.break_end);
+  if (!withBreak.length) return null;
+  const label = (h: (typeof withBreak)[number]) => `${hhmm(h.break_start!)}–${hhmm(h.break_end!)}`;
+  const same = withBreak.every((h) => label(h) === label(withBreak[0]));
+  return same
+    ? `Break ${label(withBreak[0])}${withBreak.length < hours.length ? ` (${withBreak.map((h) => WEEKDAYS[h.weekday - 1].slice(0, 3)).join(', ')})` : ''}.`
+    : `Breaks: ${withBreak.map((h) => `${WEEKDAYS[h.weekday - 1].slice(0, 3)} ${label(h)}`).join(' · ')}.`;
+}
+
 export async function generateMetadata({ params }: PageProps<'/b/[slug]'>): Promise<Metadata> {
   const business = await getBusiness((await params).slug);
   return business ? { title: `Book at ${business.name}`, description: `Pick a service and a free time at ${business.name}.` } : { title: 'Booking page not found' };
@@ -48,6 +59,7 @@ async function Booking({ params }: { params: Promise<{ slug: string }> }) {
             ? business.hours.map((h) => `${WEEKDAYS[h.weekday - 1].slice(0, 3)} ${hhmm(h.opens_at)}–${hhmm(h.closes_at)}`).join(' · ')
             : 'Opening hours not set yet.'}
         </p>
+        {breakText(business.hours) && <p className="mt-1 text-sm text-slate-600">{breakText(business.hours)}</p>}
       </header>
       <BookingWidget business={business} />
     </>

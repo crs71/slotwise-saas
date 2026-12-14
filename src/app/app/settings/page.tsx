@@ -51,7 +51,7 @@ async function Settings({ searchParams }: { searchParams: Search }) {
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
   const [{ data: hours }, { count }, { data: daysOff }] = await Promise.all([
-    supabase.from('working_hours').select('weekday, opens_at, closes_at').eq('business_id', business.id),
+    supabase.from('working_hours').select('weekday, opens_at, closes_at, break_start, break_end').eq('business_id', business.id),
     supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', business.id)
       .neq('status', 'cancelled').gte('starts_at', monthStartIso(business.timezone)),
     supabase.from('days_off').select('id, starts_on, ends_on, note').eq('business_id', business.id).gte('ends_on', today).order('starts_on'),

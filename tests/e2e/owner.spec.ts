@@ -40,6 +40,39 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByText('E2E Service')).toHaveCount(0);
   });
 
+  test('a daily break hides those times on the booking page until it is turned off', async ({ page }) => {
+    const lastOpenDay = async () => {
+      await page.goto('/b/demo-barber');
+      await page.getByRole('radio', { name: /^Haircut\b/ }).first().click();
+      // The last bookable day is past the seeded bookings, so its times are free.
+      await page.locator('[role=radiogroup][aria-labelledby=step-day] button:not([disabled])').last().click();
+      await page.locator('[role=radiogroup][aria-labelledby=step-time] button').first().waitFor();
+    };
+    const slot = (t: string) => page.locator('[role=radiogroup][aria-labelledby=step-time]').getByRole('radio', { name: t, exact: true });
+
+    await signInAsDemo(page);
+    await page.goto('/app/settings');
+    await page.getByRole('checkbox', { name: 'Break' }).check();
+    await page.getByLabel('Break starts').fill('12:00');
+    await page.getByLabel('Break ends').fill('13:00');
+    await page.getByRole('button', { name: 'Save opening hours' }).click();
+    await expect(page.getByText('Opening hours saved.')).toBeVisible();
+
+    await lastOpenDay();
+    await expect(page.getByText(/Break 12:00–13:00/)).toBeVisible();
+    for (const t of ['11:45', '12:00', '12:30', '12:45']) await expect(slot(t)).toHaveCount(0);
+    await expect(slot('11:30')).toHaveCount(1);
+    await expect(slot('13:00')).toHaveCount(1);
+
+    await page.goto('/app/settings');
+    await page.getByRole('checkbox', { name: 'Break' }).uncheck();
+    await page.getByRole('button', { name: 'Save opening hours' }).click();
+    await expect(page.getByText('Opening hours saved.')).toBeVisible();
+    await lastOpenDay();
+    await expect(page.getByText(/Break 12:00/)).toHaveCount(0);
+    await expect(slot('12:30')).toHaveCount(1);
+  });
+
   test('owner opens and closes a day, and the hours survive a reload', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/settings');

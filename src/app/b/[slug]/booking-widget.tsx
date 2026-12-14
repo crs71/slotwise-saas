@@ -13,7 +13,7 @@ export type PublicBusiness = {
   slug: string;
   timezone: string;
   is_demo: boolean;
-  hours: { weekday: number; opens_at: string; closes_at: string }[];
+  hours: { weekday: number; opens_at: string; closes_at: string; break_start?: string | null; break_end?: string | null }[];
   services: { id: string; name: string; duration_min: number; price_cents: number }[];
   /** Upcoming closures set by the owner (dates in the shop's calendar). */
   days_off?: { from: string; to: string }[];

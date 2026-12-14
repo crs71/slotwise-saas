@@ -42,7 +42,7 @@ type ServiceRow = {
   name: string;
   price_cents: number;
 };
-type HoursRow = { business_id: string; closes_at: string; opens_at: string; weekday: number };
+type HoursRow = { business_id: string; break_end: string | null; break_start: string | null; closes_at: string; opens_at: string; weekday: number };
 type StripeEventRow = { id: string; received_at: string; type: string };
 type DayOffRow = { business_id: string; created_at: string; ends_on: string; id: string; note: string | null; starts_on: string };
 
@@ -56,7 +56,7 @@ export type Database = {
       profiles: Table<ProfileRow, Partial<ProfileRow> & Pick<ProfileRow, 'id'>, Partial<ProfileRow>>;
       services: Table<ServiceRow, Partial<ServiceRow> & Pick<ServiceRow, 'business_id' | 'duration_min' | 'name' | 'price_cents'>, Partial<ServiceRow>>;
       stripe_events: Table<StripeEventRow, Pick<StripeEventRow, 'id' | 'type'>, Partial<StripeEventRow>>;
-      working_hours: Table<HoursRow, HoursRow, Partial<HoursRow>>;
+      working_hours: Table<HoursRow, Omit<HoursRow, 'break_start' | 'break_end'> & Partial<Pick<HoursRow, 'break_start' | 'break_end'>>, Partial<HoursRow>>;
     };
     Views: { [_ in never]: never };
     Functions: {

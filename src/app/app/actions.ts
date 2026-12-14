@@ -55,14 +55,24 @@ export async function updateBusiness(_: FormState, form: FormData): Promise<Form
 const time = z.string().regex(/^\d{2}:\d{2}$/);
 export async function saveHours(_: FormState, form: FormData): Promise<FormState> {
   const { business, supabase } = await requireBusiness();
-  const rows: { business_id: string; weekday: number; opens_at: string; closes_at: string }[] = [];
+  const rows: { business_id: string; weekday: number; opens_at: string; closes_at: string; break_start: string | null; break_end: string | null }[] = [];
+  // One optional daily break, kept on every open day that it fits in.
+  let brk: { start: string; end: string } | null = null;
+  if (form.get('break-on') === 'on') {
+    const start = time.safeParse(form.get('break-start'));
+    const end = time.safeParse(form.get('break-end'));
+    if (!start.success || !end.success) return { error: 'Use HH:MM times for the break.' };
+    if (end.data <= start.data) return { error: 'The break must end after it starts.' };
+    brk = { start: start.data, end: end.data };
+  }
   for (let weekday = 1; weekday <= 7; weekday++) {
     if (form.get(`open-${weekday}`) !== 'on') continue;
     const opens = time.safeParse(form.get(`opens-${weekday}`));
     const closes = time.safeParse(form.get(`closes-${weekday}`));
     if (!opens.success || !closes.success) return { error: 'Use HH:MM times.' };
     if (closes.data <= opens.data) return { error: 'Closing time must be after opening time.' };
-    rows.push({ business_id: business.id, weekday, opens_at: opens.data, closes_at: closes.data });
+    const fits = brk && brk.start >= opens.data && brk.end <= closes.data;
+    rows.push({ business_id: business.id, weekday, opens_at: opens.data, closes_at: closes.data, break_start: fits ? brk!.start : null, break_end: fits ? brk!.end : null });
   }
   // Save the open days first, then remove the closed ones: if a step fails,
   // the shop keeps its old hours instead of ending up with none.
