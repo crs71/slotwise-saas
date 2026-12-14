@@ -195,3 +195,21 @@ export async function addOwnerBooking(_: FormState, form: FormData): Promise<For
   revalidatePath('/app', 'layout');
   return { ok: `Booking added for ${name}, confirmed.` };
 }
+
+const moveFields = z.object({
+  id: z.uuid(),
+  day: z.iso.date('Pick a day.'),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pick a time.'),
+});
+
+// The owner moves a booking (the customer phoned): any time they choose, never on top of another booking.
+export async function moveOwnerBooking(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const parsed = moveFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const start = zonedTimeToUtc(parsed.data.day, parsed.data.time, business.timezone);
+  const { error } = await supabase.rpc('owner_move_booking', { p_id: parsed.data.id, p_start: start.toISOString() });
+  if (error) return { error: error.message.includes('slot_in_past') ? 'That time has already passed.' : bookingError(error.message) };
+  revalidatePath('/app', 'layout');
+  return { ok: 'Moved.' };
+}

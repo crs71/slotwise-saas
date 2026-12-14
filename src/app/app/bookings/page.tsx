@@ -6,6 +6,8 @@ import { dateTime, money } from '@/lib/format';
 import { setBookingStatus } from '../actions';
 import { todayIn } from '@/lib/format';
 import { AddBooking } from './add-booking';
+import { MoveBooking } from './move-booking';
+import { localStamp } from '@/lib/csv';
 
 export const metadata: Metadata = { title: 'Bookings' };
 
@@ -104,6 +106,10 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
                     </form>
                   </div>
                 )}
+                {future && b.status !== 'cancelled' && (() => {
+                  const [day, hm] = localStamp(b.starts_at, business.timezone).split(' ');
+                  return <MoveBooking id={b.id} who={b.customer_name} day={day} time={hm} today={todayIn(business.timezone)} />;
+                })()}
               </li>
             );
           })}

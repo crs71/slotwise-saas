@@ -161,7 +161,7 @@ test.describe('owner area (demo account)', () => {
 
     await page.getByText('Add a booking (phone or walk-in)').click();
     await page.getByLabel('Service').selectOption({ label: 'Haircut (30 min)' });
-    await page.getByLabel('Day').fill(iso);
+    await page.getByLabel('Day', { exact: true }).fill(iso);
     await page.getByLabel(/^Time/).fill('20:10');
     await page.getByLabel('Customer name').fill(name);
     await page.getByRole('button', { name: 'Add booking' }).click();
@@ -176,11 +176,19 @@ test.describe('owner area (demo account)', () => {
     // The same time again is refused: the database never allows an overlap.
     // (After a save the form starts fresh, so the day and service are picked again.)
     await page.getByLabel('Service').selectOption({ label: 'Haircut (30 min)' });
-    await page.getByLabel('Day').fill(iso);
+    await page.getByLabel('Day', { exact: true }).fill(iso);
     await page.getByLabel(/^Time/).fill('20:20');
     await page.getByLabel('Customer name').fill('E2E Overlap');
     await page.getByRole('button', { name: 'Add booking' }).click();
     await expect(page.getByText('Someone just took this time. Please pick another one.')).toBeVisible();
+
+    // The customer phones again: the owner moves the booking to 21:30.
+    await page.reload();
+    const mine = page.getByRole('listitem').filter({ hasText: name });
+    await mine.getByText('Move').click();
+    await mine.getByLabel('New time').fill('21:30');
+    await mine.getByRole('button', { name: 'Save the new time' }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: name }).getByText(/21:30/)).toBeVisible();
   });
 
   test('the dashboard lists today’s bookings in the shop’s time zone', async ({ page }) => {
