@@ -190,6 +190,8 @@ test.describe('owner area (demo account)', () => {
     await expect(today).toBeVisible();
     // Either a list of times (HH:MM) or the empty message, never an error.
     await expect(today.getByText(/^\d{2}:\d{2}$/).first().or(today.getByText('Nothing booked for today.'))).toBeVisible();
+    // The demo always has requests waiting: the menu shows how many.
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Bookings \d+ to confirm$/ })).toBeVisible();
   });
 
   test('owner exports the bookings as CSV', async ({ page }) => {

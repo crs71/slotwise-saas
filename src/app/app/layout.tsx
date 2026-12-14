@@ -33,8 +33,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 async function Nav() {
-  const role = await getRole();
-  return <NavLinks admin={role === 'admin'} />;
+  const [role, pending] = await Promise.all([getRole(), pendingCount()]);
+  return <NavLinks admin={role === 'admin'} pending={pending} />;
+}
+
+/** Upcoming requests still waiting for the owner (row level security limits it to their shop). */
+async function pendingCount() {
+  const user = await getUser();
+  if (!user) return 0;
+  const supabase = await createClient();
+  const { count } = await supabase.from('bookings').select('id', { count: 'exact', head: true })
+    .eq('status', 'pending').gte('starts_at', new Date().toISOString());
+  return count ?? 0;
 }
 
 /** The shop name, plan and public link; nothing for owners still onboarding. */

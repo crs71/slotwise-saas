@@ -15,6 +15,7 @@ Built with **Next.js 16** (App Router, Cache Components, Server Actions), **Type
 - onboarding: business name, public link (`/b/<slug>`), time zone, default opening hours;
 - services: add, edit, hide (name, duration, price);
 - bookings: upcoming / past / all, filter by status, add a booking taken by phone or at the counter (confirmed at once, email optional), confirm or cancel, see which ones the customer moved, export everything as CSV (opens in Excel or Google Sheets);
+- the menu shows how many requests are waiting to be confirmed;
 - dashboard: today’s bookings at the top, bookings per week (last 8 weeks), most booked services, upcoming bookings, revenue expected this month;
 - settings: shop details, opening hours per weekday with an optional daily break, days off (holidays and closures, shown as closed on the booking page), a private calendar feed to subscribe to in Google Calendar, Outlook or Apple Calendar (no customer emails in it; a new link turns the old one off), plan and monthly usage (Free = 20 bookings a month);
 - plan: upgrade to Pro through Stripe Checkout, manage or cancel it in Stripe's Customer Portal.

@@ -10,7 +10,7 @@ const LINKS: { href: string; label: string; short?: string }[] = [
   { href: '/app/settings', label: 'Settings & plan', short: 'Settings' },
 ];
 
-export function NavLinks({ admin }: { admin?: boolean }) {
+export function NavLinks({ admin, pending = 0 }: { admin?: boolean; pending?: number }) {
   const path = usePathname();
   const links = admin ? [...LINKS, { href: '/app/admin', label: 'Admin', short: undefined }] : LINKS;
   return (
@@ -21,6 +21,12 @@ export function NavLinks({ admin }: { admin?: boolean }) {
           <Link key={l.href} href={l.href} aria-current={active ? 'page' : undefined}
             className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
             {l.short ? (<><span className="md:hidden">{l.short}</span><span className="hidden md:inline">{l.label}</span></>) : l.label}
+            {l.href === '/app/bookings' && pending > 0 && (<>
+              {' '}
+              <span className="ml-2 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-amber-900">
+                {pending}<span className="sr-only"> to confirm</span>
+              </span>
+            </>)}
           </Link>
         );
       })}
