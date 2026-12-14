@@ -106,6 +106,7 @@ async function Dashboard() {
             })}
           </ol>
         ) : <p className="mt-3 text-sm text-slate-500">Nothing booked for today.</p>}
+        <Link href="/app/bookings/week" className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline">See the whole week →</Link>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">

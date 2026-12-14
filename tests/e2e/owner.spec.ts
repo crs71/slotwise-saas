@@ -200,6 +200,8 @@ test.describe('owner area (demo account)', () => {
     await expect(today.getByText(/^\d{2}:\d{2}$/).first().or(today.getByText('Nothing booked for today.'))).toBeVisible();
     // The demo always has requests waiting: the menu shows how many.
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Bookings \d+ to confirm$/ })).toBeVisible();
+    await today.getByRole('link', { name: 'See the whole week →' }).click();
+    await expect(page.getByRole('heading', { name: 'Week', level: 1 })).toBeVisible();
   });
 
   test('the week view shows the shop\'s week day by day', async ({ page }) => {
