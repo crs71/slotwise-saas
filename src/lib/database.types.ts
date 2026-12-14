@@ -6,9 +6,10 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 type Table<Row, Insert, Update> = { Row: Row; Insert: Insert; Update: Update; Relationships: [] };
 
 type BookingRow = {
+  added_by_owner: boolean;
   business_id: string;
   created_at: string;
-  customer_email: string;
+  customer_email: string | null;
   customer_name: string;
   ends_at: string;
   id: string;
@@ -65,6 +66,7 @@ export type Database = {
       business_slug_exists: { Args: { p_slug: string }; Returns: boolean };
       book_slot: { Args: { p_email: string; p_name: string; p_service: string; p_slug: string; p_start: string }; Returns: string };
       customer_booking: { Args: { p_id: string }; Returns: { business_name: string; business_slug: string; timezone: string; service_name: string; duration_min: number; price_cents: number; starts_at: string; status: string; service_id: string }[] };
+      owner_add_booking: { Args: { p_service: string; p_start: string; p_name: string; p_email?: string | null }; Returns: string };
       reschedule_customer_booking: { Args: { p_id: string; p_start: string }; Returns: string };
       cancel_customer_booking: { Args: { p_id: string }; Returns: undefined };
       calendar_feed: { Args: { p_token: string }; Returns: Json };

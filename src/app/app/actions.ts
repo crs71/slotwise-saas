@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { billingEnabled, stripe } from '@/lib/billing';
 import { requireBusiness, requireUser } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
+import { bookingError } from '@/lib/booking-errors';
+import { zonedTimeToUtc } from '@/lib/tz';
 
 // Every action validates its input with Zod, then writes as the signed-in user.
 // Row level security in the database is the last word on what may be changed.
@@ -165,10 +167,31 @@ export async function removeDayOff(form: FormData) {
   revalidatePath('/app/settings');
 }
 
-export async function resetCalendarLink(_: FormState): Promise<FormState> {
+export async function resetCalendarLink(): Promise<FormState> {
   const { supabase } = await requireBusiness();
   const { error } = await supabase.rpc('reset_calendar_token');
   if (error) return { error: dbError(error.message) };
   revalidatePath('/app/settings');
   return { ok: 'New link made. The old one no longer works: subscribe again with this one.' };
+}
+
+const ownerBookingFields = z.object({
+  service: z.uuid('Pick a service.'),
+  day: z.iso.date('Pick a day.'),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pick a time.'),
+  name: z.string().trim().min(2, 'Write the customer’s name (at least 2 characters).').max(80),
+  email: z.union([z.literal(''), z.email('That email address does not look right.').max(254)]),
+});
+
+// A booking the owner takes by phone or at the counter: confirmed at once.
+export async function addOwnerBooking(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const parsed = ownerBookingFields.safeParse({ ...Object.fromEntries(form), email: form.get('email') ?? '' });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { service, day, time, name, email } = parsed.data;
+  const start = zonedTimeToUtc(day, time, business.timezone);
+  const { error } = await supabase.rpc('owner_add_booking', { p_service: service, p_start: start.toISOString(), p_name: name, p_email: email || null });
+  if (error) return { error: error.message.includes('slot_in_past') ? 'That time has already passed.' : bookingError(error.message) };
+  revalidatePath('/app', 'layout');
+  return { ok: `Booking added for ${name}, confirmed.` };
 }

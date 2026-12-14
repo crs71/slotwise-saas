@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 import { requireBusiness } from '@/lib/dal';
 import { dateTime, money } from '@/lib/format';
 import { setBookingStatus } from '../actions';
+import { todayIn } from '@/lib/format';
+import { AddBooking } from './add-booking';
 
 export const metadata: Metadata = { title: 'Bookings' };
 
@@ -44,19 +46,23 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   const { business, supabase } = await requireBusiness();
 
   const now = new Date().toISOString();
-  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, moved_at, services(name, price_cents, duration_min)')
+  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, moved_at, added_by_owner, services(name, price_cents, duration_min)')
     .eq('business_id', business.id);
   if (view === 'upcoming') query = query.gte('starts_at', now).order('starts_at');
   else query = query.order('starts_at', { ascending: false });
   if (view === 'past') query = query.lt('starts_at', now);
   if (status !== 'any') query = query.eq('status', status);
-  const { data: bookings } = await query.limit(100);
+  const [{ data: bookings }, { data: services }] = await Promise.all([
+    query.limit(100),
+    supabase.from('services').select('id, name, duration_min').eq('business_id', business.id).eq('active', true).order('name'),
+  ]);
 
   const link = (v: View, s: Status) => `/app/bookings?view=${v}&status=${s}`;
   const pill = (active: boolean) => `rounded-full px-3 py-1 text-sm font-medium ${active ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`;
 
   return (
     <>
+      <AddBooking services={services ?? []} today={todayIn(business.timezone)} timezone={business.timezone} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter bookings">
         {(Object.keys(VIEWS) as View[]).map((v) => <Link key={v} href={link(v, status)} className={pill(v === view)} aria-current={v === view ? 'true' : undefined}>{VIEWS[v]}</Link>)}
         <span className="mx-1 hidden w-px bg-slate-200 sm:block" />
@@ -75,9 +81,12 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
                 <div className="w-full text-sm font-medium tabular-nums sm:w-40 sm:shrink-0">{dateTime(b.starts_at, business.timezone)}</div>
                 <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                   <p className="font-medium">{b.customer_name} <span className="font-normal text-slate-500">· {svc?.name}</span></p>
-                  <p className="truncate text-sm text-slate-500">{b.customer_email} · {svc ? `${svc.duration_min} min · ${money(svc.price_cents)}` : ''}</p>
+                  <p className="truncate text-sm text-slate-500">{b.customer_email ?? 'No email'} · {svc ? `${svc.duration_min} min · ${money(svc.price_cents)}` : ''}</p>
                 </div>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${BADGE[b.status]}`}>{BADGE_LABEL[b.status]}</span>
+                {b.added_by_owner && (
+                  <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800 ring-1 ring-violet-200">Added by you</span>
+                )}
                 {b.moved_at && b.status !== 'cancelled' && (
                   <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-200" title={`Moved ${dateTime(b.moved_at, business.timezone)}`}>Moved by customer</span>
                 )}

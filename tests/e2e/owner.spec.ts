@@ -151,6 +151,38 @@ test.describe('owner area (demo account)', () => {
     expect((await request.get('/calendar/not-a-token.ics')).status()).toBe(404);
   });
 
+  test('owner adds a phone booking, even after closing time, and it cannot overlap', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/bookings?view=upcoming&status=any');
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const name = `E2E Phone ${Date.now() % 100000}`;
+
+    await page.getByText('Add a booking (phone or walk-in)').click();
+    await page.getByLabel('Service').selectOption({ label: 'Haircut (30 min)' });
+    await page.getByLabel('Day').fill(iso);
+    await page.getByLabel(/^Time/).fill('20:10');
+    await page.getByLabel('Customer name').fill(name);
+    await page.getByRole('button', { name: 'Add booking' }).click();
+    await expect(page.getByText(`Booking added for ${name}, confirmed.`)).toBeVisible();
+
+    const row = page.getByRole('listitem').filter({ hasText: name });
+    await expect(row.getByText('Added by you')).toBeVisible();
+    await expect(row.getByText('Confirmed', { exact: true })).toBeVisible();
+    await expect(row.getByText(/No email/)).toBeVisible();
+    await expect(row.getByText(/20:10/)).toBeVisible();
+
+    // The same time again is refused: the database never allows an overlap.
+    // (After a save the form starts fresh, so the day and service are picked again.)
+    await page.getByLabel('Service').selectOption({ label: 'Haircut (30 min)' });
+    await page.getByLabel('Day').fill(iso);
+    await page.getByLabel(/^Time/).fill('20:20');
+    await page.getByLabel('Customer name').fill('E2E Overlap');
+    await page.getByRole('button', { name: 'Add booking' }).click();
+    await expect(page.getByText('Someone just took this time. Please pick another one.')).toBeVisible();
+  });
+
   test('owner exports the bookings as CSV', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings');
