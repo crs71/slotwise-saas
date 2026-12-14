@@ -87,7 +87,7 @@ src/lib/billing.ts              Stripe configuration and the subscription -> pla
 src/app/api/stripe/webhook/     signed Stripe webhook
 src/app/app/billing-actions.ts  Checkout and Customer Portal
 src/lib/dal.ts                  data access layer: the only place that reads the session
-src/lib/supabase/               server and browser Supabase clients
+src/lib/supabase/               Supabase clients for the server (signed-in user, anon, webhook)
 src/app/(auth)/                 sign in, sign up, server actions
 src/app/app/                    owner area: dashboard, bookings, services, settings, admin
 src/app/b/[slug]/               public booking page (client widget calling the booking functions)
