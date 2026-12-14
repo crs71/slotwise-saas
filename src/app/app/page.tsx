@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { requireBusiness } from '@/lib/dal';
-import { dateTime, money } from '@/lib/format';
+import { dateTime, dayLabel, money, time, todayIn } from '@/lib/format';
 import { WeekChart } from './week-chart';
 
 export const metadata: Metadata = { title: 'Dashboard' };
@@ -59,6 +59,9 @@ async function Dashboard() {
   const monthRevenue = live.filter((b) => monthKey(b.starts_at) === thisMonth).reduce((sum, b) => sum + (b.service?.price_cents ?? 0), 0);
   const upcoming = live.filter((b) => new Date(b.starts_at) >= now);
   const pending = upcoming.filter((b) => b.status === 'pending');
+  const today = todayIn(business.timezone);
+  const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: business.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+  const todays = live.filter((b) => dayOf(b.starts_at) === today);
 
   const top = [...live.reduce((m, b) => m.set(b.service?.name ?? '—', (m.get(b.service?.name ?? '—') ?? 0) + 1), new Map<string, number>())]
     .sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -81,6 +84,28 @@ async function Dashboard() {
             <p className="mt-0.5 text-xs text-slate-500">{k.hint}</p>
           </div>
         ))}
+      </section>
+
+      <section className="card" aria-labelledby="today-h">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="today-h" className="font-semibold">Today, {dayLabel(today)}</h2>
+          <p className="text-sm text-slate-500">{todays.length ? `${todays.length} booking${todays.length === 1 ? '' : 's'}` : ''}</p>
+        </div>
+        {todays.length ? (
+          <ol className="mt-3 divide-y divide-slate-100">
+            {todays.map((b) => {
+              const done = new Date(b.starts_at) < now;
+              return (
+                <li key={b.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm ${done ? 'text-slate-500' : ''}`}>
+                  <span className="w-14 font-semibold tabular-nums">{time(b.starts_at, business.timezone)}</span>
+                  <span className="min-w-0 flex-1">{b.customer_name} <span className="text-slate-500">· {b.service?.name}</span></span>
+                  {b.status === 'pending' && <span className="font-semibold text-amber-700">To confirm</span>}
+                  {done && <span className="text-xs">started</span>}
+                </li>
+              );
+            })}
+          </ol>
+        ) : <p className="mt-3 text-sm text-slate-500">Nothing booked for today.</p>}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">

@@ -183,6 +183,15 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByText('Someone just took this time. Please pick another one.')).toBeVisible();
   });
 
+  test('the dashboard lists today’s bookings in the shop’s time zone', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app');
+    const today = page.getByRole('region', { name: /^Today, / });
+    await expect(today).toBeVisible();
+    // Either a list of times (HH:MM) or the empty message, never an error.
+    await expect(today.getByText(/^\d{2}:\d{2}$/).first().or(today.getByText('Nothing booked for today.'))).toBeVisible();
+  });
+
   test('owner exports the bookings as CSV', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings');
