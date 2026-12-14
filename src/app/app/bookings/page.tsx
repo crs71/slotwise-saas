@@ -7,6 +7,7 @@ import { setBookingStatus } from '../actions';
 import { todayIn } from '@/lib/format';
 import { AddBooking } from './add-booking';
 import { MoveBooking } from './move-booking';
+import { BookingNote } from './booking-note';
 import { localStamp } from '@/lib/csv';
 
 export const metadata: Metadata = { title: 'Bookings' };
@@ -55,7 +56,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   const { business, supabase } = await requireBusiness();
 
   const now = new Date().toISOString();
-  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, moved_at, added_by_owner, services(name, price_cents, duration_min)')
+  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, moved_at, added_by_owner, note, services(name, price_cents, duration_min)')
     .eq('business_id', business.id);
   if (view === 'upcoming') query = query.gte('starts_at', now).order('starts_at');
   else query = query.order('starts_at', { ascending: false });
@@ -101,6 +102,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
                 <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                   <p className="font-medium">{b.customer_name} <span className="font-normal text-slate-500">· {svc?.name}</span></p>
                   <p className="truncate text-sm text-slate-500">{b.customer_email ?? 'No email'} · {svc ? `${svc.duration_min} min · ${money(svc.price_cents)}` : ''}</p>
+                  {b.note && <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700"><span className="font-medium">Note:</span> {b.note}</p>}
                 </div>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${BADGE[b.status]}`}>{BADGE_LABEL[b.status]}</span>
                 {b.added_by_owner && (
@@ -127,6 +129,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
                   const [day, hm] = localStamp(b.starts_at, business.timezone).split(' ');
                   return <MoveBooking id={b.id} who={b.customer_name} day={day} time={hm} today={todayIn(business.timezone)} />;
                 })()}
+                <BookingNote id={b.id} who={b.customer_name} note={b.note} />
               </li>
             );
           })}

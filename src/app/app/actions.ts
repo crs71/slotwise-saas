@@ -213,3 +213,18 @@ export async function moveOwnerBooking(_: FormState, form: FormData): Promise<Fo
   revalidatePath('/app', 'layout');
   return { ok: 'Moved.' };
 }
+
+const noteFields = z.object({ id: z.uuid(), note: z.string().trim().max(500, 'Keep the note under 500 characters.') });
+
+// A private note on a booking: only the owner sees it (not the customer, not the calendar feed).
+export async function saveBookingNote(_: FormState, form: FormData): Promise<FormState> {
+  const { business, supabase } = await requireBusiness();
+  const parsed = noteFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { error } = await supabase.from('bookings')
+    .update({ note: parsed.data.note || null })
+    .eq('id', parsed.data.id).eq('business_id', business.id);
+  if (error) return { error: 'Could not save the note. Please try again.' };
+  revalidatePath('/app/bookings');
+  return { ok: parsed.data.note ? 'Note saved.' : 'Note removed.' };
+}

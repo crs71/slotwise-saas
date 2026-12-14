@@ -185,7 +185,7 @@ test.describe('owner area (demo account)', () => {
     // The customer phones again: the owner moves the booking to 21:30.
     await page.reload();
     const mine = page.getByRole('listitem').filter({ hasText: name });
-    await mine.getByText('Move').click();
+    await mine.locator('summary', { hasText: /^Move/ }).click();
     await mine.getByLabel('New time').fill('21:30');
     await mine.getByRole('button', { name: 'Save the new time' }).click();
     await expect(page.getByRole('listitem').filter({ hasText: name }).getByText(/21:30/)).toBeVisible();
@@ -221,6 +221,28 @@ test.describe('owner area (demo account)', () => {
     await expect(page.getByRole('listitem', { name: /, today:/ })).toHaveCount(1);
   });
 
+  test('owner keeps a private note on a booking', async ({ page }) => {
+    await signInAsDemo(page);
+    await page.goto('/app/bookings?view=upcoming&status=any');
+    const row = page.getByRole('listitem').filter({ hasText: /@example\.com/ }).first();
+    const who = (await row.locator('p.font-medium').first().textContent())?.split(' · ')[0].trim() ?? '';
+    const mine = page.getByRole('listitem').filter({ hasText: who }).first();
+    await mine.getByText('Add a note').click();
+    await mine.getByLabel('Private note').fill('Prefers a short fade');
+    await mine.getByRole('button', { name: 'Save note' }).click();
+    await expect(mine.getByText('Note saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Note: Prefers a short fade')).toBeVisible();
+    // Emptying the field removes it.
+    const again = page.getByRole('listitem').filter({ hasText: 'Note: Prefers a short fade' });
+    await again.getByText('Edit note').click();
+    await again.getByLabel('Private note').fill('');
+    await again.getByRole('button', { name: 'Save note' }).click();
+    await expect(page.getByText('Note removed.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Note: Prefers a short fade')).toHaveCount(0);
+  });
+
   test('owner searches the bookings by customer name', async ({ page }) => {
     await signInAsDemo(page);
     await page.goto('/app/bookings?view=all&status=any');
@@ -245,7 +267,7 @@ test.describe('owner area (demo account)', () => {
     let text = '';
     for await (const chunk of await file.createReadStream()) text += chunk;
     const lines = text.replace(/^\uFEFF/, '').trim().split('\r\n');
-    expect(lines[0]).toBe('Date and time (Europe/Bucharest),Status,Customer,Email,Service,Minutes,Price (EUR),Moved by customer on (Europe/Bucharest)');
+    expect(lines[0]).toBe('Date and time (Europe/Bucharest),Status,Customer,Email,Service,Minutes,Price (EUR),Moved by customer on (Europe/Bucharest),Note');
     expect(lines.length).toBeGreaterThan(10);
     expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},(pending|confirmed|cancelled),/);
   });
