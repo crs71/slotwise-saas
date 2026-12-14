@@ -14,10 +14,18 @@ Built with **Next.js 16** (App Router, Cache Components, Server Actions), **Type
 - sign up and sign in with email and password; a demo account is on the sign-in page;
 - onboarding: business name, public link (`/b/<slug>`), time zone, default opening hours;
 - services: add, edit, hide (name, duration, price);
-- bookings: upcoming / past / all, filter by status, add a booking taken by phone or at the counter (confirmed at once, email optional), move a booking when the customer phones, search by customer name or email, see the whole week day by day, confirm or cancel, see which ones the customer moved, export everything as CSV (opens in Excel or Google Sheets);
+- bookings:
+  - a list (upcoming / past / all), filtered by status and searchable by customer name or email, and a week view, day by day;
+  - confirm or cancel requests, and see which ones the customer moved;
+  - add a booking taken by phone or at the counter (confirmed at once, email optional), or move one when the customer phones;
+  - export everything as CSV (opens in Excel or Google Sheets);
 - the menu shows how many requests are waiting to be confirmed;
 - dashboard: today’s bookings at the top, bookings per week (last 8 weeks), most booked services, upcoming bookings, revenue expected this month;
-- settings: shop details, opening hours per weekday with an optional daily break, days off (holidays and closures, shown as closed on the booking page), a private calendar feed to subscribe to in Google Calendar, Outlook or Apple Calendar (no customer emails in it; a new link turns the old one off), plan and monthly usage (Free = 20 bookings a month);
+- settings:
+  - shop details, and opening hours per weekday with an optional daily break;
+  - days off (holidays and closures, shown as closed on the booking page);
+  - a private calendar feed to subscribe to in Google Calendar, Outlook or Apple Calendar (no customer emails in it; a new link turns the old one off);
+  - plan and monthly usage (Free = 20 bookings a month);
 - plan: upgrade to Pro through Stripe Checkout, manage or cancel it in Stripe's Customer Portal.
 
 **Customer (no account)** — `/b/<slug>`: service → day → free time → name and email → confirmation with an email preview, an **Add to calendar** file (.ics, works with Google, Apple and Outlook calendars) and a private link where the customer can see the booking, move it to another free time (it goes back to the shop for confirmation) or cancel it.
