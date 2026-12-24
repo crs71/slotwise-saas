@@ -75,7 +75,8 @@ npm run test:e2e    # Playwright, against the demo shop (uses the installed Chro
   - booking error messages;
   - the calendar file and the owner's feed (times, escaping, line folding, several events, tentative requests);
   - the CSV export (quoting, formula injection, time zones);
-  - turning a time typed by the owner into the exact moment in the shop's time zone, including the days the clocks change, and the calendar arithmetic behind the week view.
+  - turning a time typed by the owner into the exact moment in the shop's time zone, including the days the clocks change, and the calendar arithmetic behind the week view, the booking page's days and the monthly usage meter;
+  - the 15-minute grid for opening hours, and which subscriptions go to the Customer Portal instead of a new checkout.
 - **End to end (Playwright, desktop + phone):**
   - *customer:* books without an account (the name and email are checked on the server) and downloads the calendar file; two customers pick the same time and the second is refused; cancels their own booking from the private link and the time is offered again; moves it to another free time, and the owner sees it marked as moved;
   - *owner:* confirms a request; adds a phone booking after closing time (a second one at an overlapping time is refused) and moves it; keeps a private note on a booking and removes it; searches by customer name; opens the week view and moves between weeks; sees today's bookings on the dashboard and the number of requests waiting in the menu;
