@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { billingEnabled } from '@/lib/billing';
+import { billingEnabled, managedInPortal } from '@/lib/billing';
 import { FREE_MONTHLY_LIMIT, requireBusiness } from '@/lib/dal';
 import { formatDate, todayIn } from '@/lib/format';
+import { monthRange } from '@/lib/tz';
 import { openPortal, startCheckout } from '../billing-actions';
 import { BusinessForm } from '../business-form';
 import { resetDemo, updateBusiness } from '../actions';
@@ -27,11 +28,6 @@ export default function SettingsPage({ searchParams }: PageProps<'/app/settings'
   );
 }
 
-function monthStartIso(timeZone: string) {
-  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date()).split('-');
-  return `${y}-${m}-01T00:00:00Z`; // close enough for a usage meter; the database enforces the exact limit
-}
-
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const NOTICES: Record<string, { tone: 'ok' | 'warn'; text: string }> = {
@@ -48,12 +44,14 @@ async function Settings({ searchParams }: { searchParams: Search }) {
   const { business, supabase } = await requireBusiness();
   const payments = billingEnabled();
   const today = todayIn(business.timezone);
+  // The same calendar month the database counts for the Free limit.
+  const month = monthRange(business.timezone);
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
   const [{ data: hours }, { count }, { data: daysOff }] = await Promise.all([
     supabase.from('working_hours').select('weekday, opens_at, closes_at, break_start, break_end').eq('business_id', business.id),
     supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', business.id)
-      .neq('status', 'cancelled').gte('starts_at', monthStartIso(business.timezone)),
+      .neq('status', 'cancelled').gte('starts_at', month.from.toISOString()).lt('starts_at', month.to.toISOString()),
     supabase.from('days_off').select('id, starts_on, ends_on, note').eq('business_id', business.id).gte('ends_on', today).order('starts_on'),
   ]);
   const used = count ?? 0;
@@ -108,7 +106,7 @@ async function Settings({ searchParams }: { searchParams: Search }) {
             <button type="button" className="btn-primary" disabled title="Stripe keys are not set on this server">
               Upgrade to Pro (payments off)
             </button>
-          ) : business.plan === 'pro' && business.stripe_customer_id ? (
+          ) : managedInPortal(business) ? (
             <form action={openPortal}><button className="btn-ghost">Manage subscription</button></form>
           ) : (
             <form action={startCheckout}><button className="btn-primary">Upgrade to Pro, €9/month</button></form>

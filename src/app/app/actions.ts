@@ -7,6 +7,7 @@ import { billingEnabled, stripe } from '@/lib/billing';
 import { requireBusiness, requireUser } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 import { bookingError } from '@/lib/booking-errors';
+import { quarterHour } from '@/lib/hours';
 import { zonedTimeToUtc } from '@/lib/tz';
 
 // Every action validates its input with Zod, then writes as the signed-in user.
@@ -54,28 +55,28 @@ export async function updateBusiness(_: FormState, form: FormData): Promise<Form
   return { ok: 'Saved.' };
 }
 
-const time = z.string().regex(/^\d{2}:\d{2}$/);
 export async function saveHours(_: FormState, form: FormData): Promise<FormState> {
   const { business, supabase } = await requireBusiness();
   const rows: { business_id: string; weekday: number; opens_at: string; closes_at: string; break_start: string | null; break_end: string | null }[] = [];
   // One optional daily break, kept on every open day that it fits in.
   let brk: { start: string; end: string } | null = null;
   if (form.get('break-on') === 'on') {
-    const start = time.safeParse(form.get('break-start'));
-    const end = time.safeParse(form.get('break-end'));
-    if (!start.success || !end.success) return { error: 'Use HH:MM times for the break.' };
+    const start = quarterHour.safeParse(form.get('break-start'));
+    const end = quarterHour.safeParse(form.get('break-end'));
+    if (!start.success || !end.success) return { error: 'Use times in 15-minute steps for the break, for example 13:00 or 13:15.' };
     if (end.data <= start.data) return { error: 'The break must end after it starts.' };
     brk = { start: start.data, end: end.data };
   }
   for (let weekday = 1; weekday <= 7; weekday++) {
     if (form.get(`open-${weekday}`) !== 'on') continue;
-    const opens = time.safeParse(form.get(`opens-${weekday}`));
-    const closes = time.safeParse(form.get(`closes-${weekday}`));
-    if (!opens.success || !closes.success) return { error: 'Use HH:MM times.' };
+    const opens = quarterHour.safeParse(form.get(`opens-${weekday}`));
+    const closes = quarterHour.safeParse(form.get(`closes-${weekday}`));
+    if (!opens.success || !closes.success) return { error: 'Use times in 15-minute steps, for example 09:00 or 09:15.' };
     if (closes.data <= opens.data) return { error: 'Closing time must be after opening time.' };
     const fits = brk && brk.start >= opens.data && brk.end <= closes.data;
     rows.push({ business_id: business.id, weekday, opens_at: opens.data, closes_at: closes.data, break_start: fits ? brk!.start : null, break_end: fits ? brk!.end : null });
   }
+  if (brk && rows.length && !rows.some((r) => r.break_start)) return { error: 'The break must be inside the opening hours of at least one open day.' };
   // Save the open days first, then remove the closed ones: if a step fails,
   // the shop keeps its old hours instead of ending up with none.
   if (rows.length) {
@@ -123,7 +124,9 @@ export async function setBookingStatus(form: FormData) {
   const { business, supabase } = await requireBusiness();
   const id = z.uuid().parse(form.get('id'));
   const status = z.enum(['confirmed', 'cancelled']).parse(form.get('status'));
-  await supabase.from('bookings').update({ status }).eq('id', id).eq('business_id', business.id);
+  // A cancelled booking stays cancelled: the customer may have cancelled it
+  // while this page was open, and its time may already belong to someone else.
+  await supabase.from('bookings').update({ status }).eq('id', id).eq('business_id', business.id).neq('status', 'cancelled');
   revalidatePath('/app', 'layout');
 }
 

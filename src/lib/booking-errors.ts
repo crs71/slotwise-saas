@@ -3,6 +3,7 @@
 const MESSAGES: Record<string, string> = {
   slot_taken: 'Someone just took this time. Please pick another one.',
   slot_in_past: 'This time has already passed. Please pick a later one.',
+  too_far_ahead: 'You can book at most 60 days ahead. Please pick an earlier day.',
   outside_hours: 'The shop is closed at that time.',
   slot_not_aligned: 'Please pick one of the times shown.',
   plan_limit: 'This shop has reached its booking limit for the month. Please contact them directly.',

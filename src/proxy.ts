@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
   // (a streamed page has already sent its 200 by the time it finds out).
   const booking = path.match(/^\/b\/([^/]+)\/?$/);
   if (booking) {
-    const { data: exists } = await supabase.rpc('business_slug_exists', { p_slug: decodeURIComponent(booking[1]) });
+    const { data: exists } = await supabase.rpc('business_slug_exists', { p_slug: decoded(booking[1]) });
     if (exists === false) {
       return NextResponse.rewrite(new URL('/booking-not-found', request.url), { status: 404 });
     }
@@ -54,15 +54,31 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '';
-    return NextResponse.redirect(url);
+    return redirectTo(url, response);
   }
   if (signedIn && (path === '/login' || path === '/signup')) {
     const url = request.nextUrl.clone();
     url.pathname = '/app';
     url.search = '';
-    return NextResponse.redirect(url);
+    return redirectTo(url, response);
   }
   return response;
+}
+
+/** Decodes a path segment; a malformed one (such as %zz) stays as it is and matches no shop. */
+function decoded(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/** A redirect that keeps the session cookies Supabase may have just refreshed. */
+function redirectTo(url: URL, response: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
 }
 
 export const config = {

@@ -13,6 +13,9 @@ describe('bookingError', () => {
   it('explains the pending-requests limit', () => {
     expect(bookingError('too_many_pending')).toMatch(/3 requests waiting/);
   });
+  it('explains the 60-day limit', () => {
+    expect(bookingError('too_far_ahead')).toMatch(/60 days/);
+  });
   it('explains a day off', () => {
     expect(bookingError('day_off')).toMatch(/closed that day/);
   });

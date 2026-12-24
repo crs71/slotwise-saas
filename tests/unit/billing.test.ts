@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type Stripe from 'stripe';
-import { billingEnv, planFromSubscription } from '@/lib/billing';
+import { billingEnv, managedInPortal, planFromSubscription } from '@/lib/billing';
 
 type Sub = Pick<Stripe.Subscription, 'id' | 'status' | 'cancel_at_period_end' | 'items'>;
 const sub = (status: Stripe.Subscription.Status, ends: number[] = [1_800_000_000], cancel = false): Sub => ({
@@ -42,6 +42,22 @@ describe('planFromSubscription', () => {
 
   it('gives Free when there is no subscription', () => {
     expect(planFromSubscription(null).plan).toBe('free');
+  });
+});
+
+describe('managedInPortal', () => {
+  const shop = (plan: string, subscription_status: string | null, stripe_customer_id: string | null = 'cus_1') => ({ plan, subscription_status, stripe_customer_id });
+
+  it('sends Pro, unpaid and paused subscriptions to the portal instead of a second checkout', () => {
+    expect(managedInPortal(shop('pro', 'active'))).toBe(true);
+    expect(managedInPortal(shop('free', 'unpaid'))).toBe(true);
+    expect(managedInPortal(shop('free', 'paused'))).toBe(true);
+  });
+
+  it('lets a shop without a live subscription start a checkout', () => {
+    expect(managedInPortal(shop('free', null, null))).toBe(false);
+    expect(managedInPortal(shop('free', 'canceled'))).toBe(false);
+    expect(managedInPortal(shop('pro', null, null))).toBe(false);
   });
 });
 

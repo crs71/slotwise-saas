@@ -39,7 +39,8 @@ The rules live in Postgres, not only in the screens (`supabase/migrations/`):
 
 - **Row level security on every table.** Owners read and change only their own business, services, hours and bookings; an admin role can read all businesses.
 - **No double bookings, ever.** An exclusion constraint (`btree_gist`) refuses two live bookings of one business whose times overlap, even if two customers press the button in the same millisecond.
-- **Customers book only through `book_slot()`.** The function checks the service, the opening hours and the break, the 15-minute grid, a 30-minute lead time, the owner's days off, the Free plan limit and an anti-spam rule (at most 3 unconfirmed future requests per email per shop), then inserts. Anonymous visitors cannot read or write any table directly.
+- **Customers book only through `book_slot()`.** The function checks the service, the opening hours and the break, the 15-minute grid, a 30-minute lead time, a limit of 60 days ahead, the owner's days off, the Free plan limit and an anti-spam rule (at most 3 unconfirmed future requests per email per shop), then inserts. Anonymous visitors cannot read or write any table directly.
+- **A booking keeps its price and length.** Both are fixed when the booking is made, so changing a service later does not rewrite past bookings or the month's expected revenue.
 - **Owners cannot change their own plan.** Column privileges allow updates to name, link and time zone only; the plan and the Stripe ids change only in the Stripe webhook.
 - **The shared demo login cannot be hijacked.** A trigger on `auth.users` refuses any change to the demo account's password, email or phone, even through a direct call to Supabase Auth from the browser.
 - **The customer's private link is a random id.** `customer_booking()`, `cancel_customer_booking()` and `reschedule_customer_booking()` act on that one booking only. A move runs every `book_slot()` check inside one transaction, so a refused time changes nothing.
@@ -75,7 +76,8 @@ npm run test:e2e    # Playwright, against the demo shop (uses the installed Chro
   - booking error messages;
   - the calendar file and the owner's feed (times, escaping, line folding, several events, tentative requests);
   - the CSV export (quoting, formula injection, time zones);
-  - turning a time typed by the owner into the exact moment in the shop's time zone, including the days the clocks change, and the calendar arithmetic behind the week view.
+  - turning a time typed by the owner into the exact moment in the shop's time zone, including the days the clocks change, and the calendar arithmetic behind the week view, the booking page's days and the monthly usage meter;
+  - the 15-minute grid for opening hours, and which subscriptions go to the Customer Portal instead of a new checkout.
 - **End to end (Playwright, desktop + phone):**
   - *customer:* books without an account (the name and email are checked on the server) and downloads the calendar file; two customers pick the same time and the second is refused; cancels their own booking from the private link and the time is offered again; moves it to another free time, and the owner sees it marked as moved;
   - *owner:* confirms a request; adds a phone booking after closing time (a second one at an overlapping time is refused) and moves it; keeps a private note on a booking and removes it; searches by customer name; opens the week view and moves between weeks; sees today's bookings on the dashboard and the number of requests waiting in the menu;
