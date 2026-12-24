@@ -1,5 +1,4 @@
--- NOT APPLIED YET: written on 24 December 2026, never run against a database.
--- Review it, then run it in the SQL editor or with `supabase db push`.
+-- Applied on 24 December 2026.
 --
 -- A cancelled booking cannot be brought back by a direct update. The app
 -- already refuses it, but an owner may update bookings.status over the API, and

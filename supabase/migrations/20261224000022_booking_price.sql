@@ -1,5 +1,4 @@
--- NOT APPLIED YET: written on 24 December 2026, never run against a database.
--- Apply it BEFORE deploying the code from the same commit: the app reads
+-- Applied on 24 December 2026. On another database, apply it BEFORE deploying the code from the same commit: the app reads
 -- bookings.price_cents, which this migration adds.
 --
 -- 1. A booking keeps the price and the length it was made with. Until now both
