@@ -40,10 +40,10 @@ async function Dashboard() {
 
   // No end date: the month's revenue and the requests to confirm can be further than two weeks away.
   const { data } = await supabase.from('bookings')
-    .select('id, starts_at, status, customer_name, note, services(name, price_cents)')
+    .select('id, starts_at, status, customer_name, note, price_cents, services(name)')
     .eq('business_id', business.id).gte('starts_at', from.toISOString())
     .order('starts_at').limit(1000);
-  const bookings = (data ?? []).map((b) => ({ ...b, service: b.services as unknown as { name: string; price_cents: number } | null }));
+  const bookings = (data ?? []).map((b) => ({ ...b, service: b.services as unknown as { name: string } | null }));
   const live = bookings.filter((b) => b.status !== 'cancelled');
 
   const weeks = Array.from({ length: 8 }, (_, i) => {
@@ -56,7 +56,7 @@ async function Dashboard() {
 
   const monthKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: business.timezone, year: 'numeric', month: '2-digit' }).format(new Date(iso));
   const thisMonth = monthKey(now.toISOString());
-  const monthRevenue = live.filter((b) => monthKey(b.starts_at) === thisMonth).reduce((sum, b) => sum + (b.service?.price_cents ?? 0), 0);
+  const monthRevenue = live.filter((b) => monthKey(b.starts_at) === thisMonth).reduce((sum, b) => sum + b.price_cents, 0);
   const upcoming = live.filter((b) => new Date(b.starts_at) >= now);
   const twoWeeks = zonedTimeToUtc(addDays(today, 14), '00:00', tz);
   const nextTwoWeeks = upcoming.filter((b) => new Date(b.starts_at) < twoWeeks);

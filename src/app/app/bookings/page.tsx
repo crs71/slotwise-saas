@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { requireBusiness } from '@/lib/dal';
-import { dateTime, money } from '@/lib/format';
+import { dateTime, minutesBetween, money } from '@/lib/format';
 import { setBookingStatus } from '../actions';
 import { todayIn } from '@/lib/format';
 import { AddBooking } from './add-booking';
@@ -56,7 +56,7 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
   const { business, supabase } = await requireBusiness();
 
   const now = new Date().toISOString();
-  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, status, moved_at, added_by_owner, note, services(name, price_cents, duration_min)')
+  let query = supabase.from('bookings').select('id, customer_name, customer_email, starts_at, ends_at, price_cents, status, moved_at, added_by_owner, note, services(name)')
     .eq('business_id', business.id);
   if (view === 'upcoming') query = query.gte('starts_at', now).order('starts_at');
   else query = query.order('starts_at', { ascending: false });
@@ -94,14 +94,14 @@ async function Bookings({ searchParams }: { searchParams: Promise<Record<string,
       ) : (
         <ul className="card divide-y divide-slate-100 p-0">
           {bookings.map((b) => {
-            const svc = b.services as unknown as { name: string; price_cents: number; duration_min: number } | null;
+            const svc = b.services as unknown as { name: string } | null;
             const future = b.starts_at >= now;
             return (
               <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="w-full text-sm font-medium tabular-nums sm:w-40 sm:shrink-0">{dateTime(b.starts_at, business.timezone)}</div>
                 <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                   <p className="font-medium">{b.customer_name} <span className="font-normal text-slate-500">· {svc?.name}</span></p>
-                  <p className="truncate text-sm text-slate-500">{b.customer_email ?? 'No email'} · {svc ? `${svc.duration_min} min · ${money(svc.price_cents)}` : ''}</p>
+                  <p className="truncate text-sm text-slate-500">{b.customer_email ?? 'No email'} · {`${minutesBetween(b.starts_at, b.ends_at)} min · ${money(b.price_cents)}`}</p>
                   {b.note && <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700"><span className="font-medium">Note:</span> {b.note}</p>}
                 </div>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${BADGE[b.status]}`}>{BADGE_LABEL[b.status]}</span>

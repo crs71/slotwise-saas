@@ -18,6 +18,11 @@ export function time(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
 
+/** Length of a booking. Counts real minutes, so a clock change in between does not matter. */
+export function minutesBetween(start: string, end: string) {
+  return Math.round((new Date(end).getTime() - new Date(start).getTime()) / 60_000);
+}
+
 export function dayLabel(day: string) {
   // day is YYYY-MM-DD (a calendar date, no time zone)
   const [y, m, d] = day.split('-').map(Number);

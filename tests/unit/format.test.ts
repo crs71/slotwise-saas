@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { todayIn } from '@/lib/format';
+import { minutesBetween, todayIn } from '@/lib/format';
+
+describe('minutesBetween', () => {
+  it('reads the length of a booking, whatever the offset is written like', () => {
+    expect(minutesBetween('2026-12-24T09:00:00+00:00', '2026-12-24T09:45:00+00:00')).toBe(45);
+    expect(minutesBetween('2026-12-24T11:00:00+02:00', '2026-12-24T09:30:00Z')).toBe(30);
+  });
+});
 
 describe('todayIn', () => {
   beforeEach(() => { vi.useFakeTimers(); });
