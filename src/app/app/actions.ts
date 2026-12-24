@@ -123,7 +123,9 @@ export async function setBookingStatus(form: FormData) {
   const { business, supabase } = await requireBusiness();
   const id = z.uuid().parse(form.get('id'));
   const status = z.enum(['confirmed', 'cancelled']).parse(form.get('status'));
-  await supabase.from('bookings').update({ status }).eq('id', id).eq('business_id', business.id);
+  // A cancelled booking stays cancelled: the customer may have cancelled it
+  // while this page was open, and its time may already belong to someone else.
+  await supabase.from('bookings').update({ status }).eq('id', id).eq('business_id', business.id).neq('status', 'cancelled');
   revalidatePath('/app', 'layout');
 }
 
