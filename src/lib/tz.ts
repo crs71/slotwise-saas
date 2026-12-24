@@ -13,6 +13,17 @@ export function zonedTimeToUtc(day: string, time: string, timeZone: string): Dat
   return new Date(guess);
 }
 
+/** The first moment of the current calendar month in a time zone, and of the next one. */
+export function monthRange(timeZone: string, now = new Date()): { from: Date; to: Date } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit' }).formatToParts(now).map((x) => [x.type, x.value]),
+  );
+  const year = Number(parts.year);
+  const month = Number(parts.month);
+  const next = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  return { from: zonedTimeToUtc(`${year}-${parts.month}-01`, '00:00', timeZone), to: zonedTimeToUtc(next, '00:00', timeZone) };
+}
+
 /** How far ahead of UTC the zone's clock is at that moment, in milliseconds. */
 function offsetMs(at: Date, timeZone: string) {
   const p = Object.fromEntries(
