@@ -45,6 +45,15 @@ export async function stripe(): Promise<Stripe> {
 /** Statuses that keep Pro. past_due keeps it while Stripe retries the card. */
 const PRO_STATUSES: ReadonlySet<Stripe.Subscription.Status> = new Set(['active', 'trialing', 'past_due']);
 
+/**
+ * Unpaid and paused subscriptions give the Free plan but still exist in Stripe.
+ * Their owner goes to the Customer Portal, not to a new Checkout, which would
+ * start a second subscription next to the old one.
+ */
+export function managedInPortal(b: { plan: string; stripe_customer_id: string | null; subscription_status: string | null }) {
+  return Boolean(b.stripe_customer_id) && (b.plan === 'pro' || b.subscription_status === 'unpaid' || b.subscription_status === 'paused');
+}
+
 export type PlanState = {
   plan: 'free' | 'pro';
   stripe_subscription_id: string | null;

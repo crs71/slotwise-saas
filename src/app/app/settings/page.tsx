@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { billingEnabled } from '@/lib/billing';
+import { billingEnabled, managedInPortal } from '@/lib/billing';
 import { FREE_MONTHLY_LIMIT, requireBusiness } from '@/lib/dal';
 import { formatDate, todayIn } from '@/lib/format';
 import { monthRange } from '@/lib/tz';
@@ -106,7 +106,7 @@ async function Settings({ searchParams }: { searchParams: Search }) {
             <button type="button" className="btn-primary" disabled title="Stripe keys are not set on this server">
               Upgrade to Pro (payments off)
             </button>
-          ) : business.plan === 'pro' && business.stripe_customer_id ? (
+          ) : managedInPortal(business) ? (
             <form action={openPortal}><button className="btn-ghost">Manage subscription</button></form>
           ) : (
             <form action={startCheckout}><button className="btn-primary">Upgrade to Pro, €9/month</button></form>

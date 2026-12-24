@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { billingEnabled, stripe } from '@/lib/billing';
+import { billingEnabled, managedInPortal, stripe } from '@/lib/billing';
 import { requireBusiness } from '@/lib/dal';
 
 /** The address Stripe sends the customer back to. SITE_URL wins when it is set. */
@@ -21,7 +21,7 @@ async function siteUrl() {
 export async function startCheckout() {
   if (!billingEnabled()) redirect('/app/settings?billing=off');
   const { user, business } = await requireBusiness();
-  if (business.plan === 'pro' && business.stripe_customer_id) return openPortal();
+  if (managedInPortal(business)) return openPortal();
 
   const base = await siteUrl();
   const session = await (await stripe()).checkout.sessions.create({
