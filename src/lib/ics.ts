@@ -20,6 +20,8 @@ function fold(line: string) {
   while (new TextEncoder().encode(rest).length > 75) {
     let cut = 74;
     while (new TextEncoder().encode(rest.slice(0, cut)).length > 74) cut--;
+    // Never cut an emoji in half: it is two UTF-16 units, and half of one is not valid text.
+    if (/[\uD800-\uDBFF]/.test(rest[cut - 1])) cut--;
     out.push(rest.slice(0, cut));
     rest = ' ' + rest.slice(cut);
   }

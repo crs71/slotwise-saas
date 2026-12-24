@@ -23,6 +23,16 @@ describe('icsFile', () => {
     for (const line of long.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(long).toContain('\r\n Ș');
   });
+
+  it('never splits an emoji when it folds a line', () => {
+    for (const shift of ['', 'a', 'ab', 'abc']) {
+      const title = shift + '💈'.repeat(40);
+      const folded = icsFile({ uid: 'x', start, minutes: 30, title });
+      const received = new TextDecoder().decode(new TextEncoder().encode(folded));
+      expect(received.replace(/\r\n /g, '')).toContain(`SUMMARY:${title}\r\n`);
+      for (const line of folded.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    }
+  });
 });
 
 describe('icsCalendar', () => {
